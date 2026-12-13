@@ -15,34 +15,43 @@ test('every curated seed look is selectable with matching copy, defaults and exa
   }
 });
 
-test.each(['time-diary', 'time-night', 'scene-rain', 'scene-ending'] as const)(
-  'rejects the unbundled old authoring version for %s', id => {
-    const settings = cameraSettings(id);
-    expect(settings.lookVersion).toBe('0.2.0-draft');
-    expect(() => copyCameraSettings({ ...settings, lookVersion: '0.1.0-draft' })).toThrow();
-  },
-);
-
+// 2026-12-14 grade revision: the previous catalog stays loadable, anything older or newer does not.
 test.each([
-  ['light-milk', '0.3.0-draft', '0.2.0-draft'],
-  ['light-spring', '0.3.0-draft', '0.2.0-draft'],
-  ['light-afternoon', '0.2.0-draft', '0.1.0-draft'],
-  ['time-summer', '0.3.0-draft', '0.2.0-draft'],
-  ['retro-rose', '0.3.0-draft', '0.2.0-draft'],
-  ['retro-travel', '0.4.0-draft', '0.2.0-draft'],
-  ['portrait-clear', '0.3.0-draft', '0.1.0-draft'],
-  ['portrait-peach', '0.2.0-draft', '0.1.0-draft'],
-  ['food-table', '0.2.0-draft', '0.1.0-draft'],
-  ['food-cafe', '0.3.0-draft', '0.1.0-draft'],
-] as const)('pins the photo-reviewed revision for %s', (id, version, previousVersion) => {
+  ['light-afternoon', '0.3.0-draft', '0.2.0-draft'],
+  ['light-milk', '0.4.0-draft', '0.3.0-draft'],
+  ['light-spring', '0.4.0-draft', '0.3.0-draft'],
+  ['time-summer', '0.4.0-draft', '0.3.0-draft'],
+  ['time-diary', '0.3.0-draft', '0.2.0-draft'],
+  ['time-night', '0.3.0-draft', '0.2.0-draft'],
+  ['scene-dawn', '0.2.0-draft', '0.1.0-draft'],
+  ['scene-rain', '0.3.0-draft', '0.2.0-draft'],
+  ['scene-ending', '0.3.0-draft', '0.2.0-draft'],
+  ['retro-rose', '0.4.0-draft', '0.3.0-draft'],
+  ['retro-travel', '0.5.0-draft', '0.4.0-draft'],
+  ['portrait-clear', '0.4.0-draft', '0.3.0-draft'],
+  ['portrait-peach', '0.3.0-draft', '0.2.0-draft'],
+  ['food-table', '0.3.0-draft', '0.2.0-draft'],
+  ['food-cafe', '0.4.0-draft', '0.3.0-draft'],
+] as const)('pins the grade revision for %s and keeps its previous look retained', (id, version, retained) => {
   const settings = cameraSettings(id);
   expect(settings.lookVersion).toBe(version);
-  expect(() => copyCameraSettings({ ...settings, lookVersion: previousVersion })).toThrow();
+  expect(copyCameraSettings({ ...settings, lookVersion: retained }).lookVersion).toBe(retained);
+  expect(() => copyCameraSettings({ ...settings, lookVersion: '0.9.0-draft' })).toThrow();
+});
+
+test.each([
+  ['portrait-clear', '0.2.0-draft', '0.1.0-draft'],
+  ['food-cafe', '0.2.0-draft', '0.1.0-draft'],
+  ['retro-travel', '0.3.0-draft', '0.2.0-draft'],
+] as const)('%s also keeps its first retained revision and still rejects unbundled ones', (id, retained, unbundled) => {
+  const settings = cameraSettings(id);
+  expect(copyCameraSettings({ ...settings, lookVersion: retained }).lookVersion).toBe(retained);
+  expect(() => copyCameraSettings({ ...settings, lookVersion: unbundled })).toThrow();
 });
 
 test('original bypasses style and defaults come from the selected look while explicit zero is preserved', () => {
   expect(cameraSettings('original').intensity).toBe(0);
-  expect(cameraSettings('light-afternoon').intensity).toBe(0.8);
+  expect(cameraSettings('light-afternoon').intensity).toBe(0.9);
   expect(cameraSettings('time-summer', 0).intensity).toBe(0);
   expect(cameraSettings('retro-film').intensity).toBe(1);
   expect(cameraSettings('retro-digital', 0).intensity).toBe(0);
@@ -57,11 +66,9 @@ test('film and digital retain their revisions and reject unsupported look versio
     expect(() => copyCameraSettings({ ...settings, lookVersion: '0.1.0-draft' })).toThrow();
     expect(cameraSettingsKey(settings)).not.toBe(cameraSettingsKey({ ...settings, lookVersion: '0.1.0-draft' }));
   }
-  for (const id of ['original', 'scene-dawn'] as const) {
-    const settings = cameraSettings(id);
-    expect(settings.lookVersion).toBe('0.1.0-draft');
-    expect(() => copyCameraSettings({ ...settings, lookVersion: '0.2.0-draft' })).toThrow();
-  }
+  const original = cameraSettings('original');
+  expect(original.lookVersion).toBe('0.1.0-draft');
+  expect(() => copyCameraSettings({ ...original, lookVersion: '0.2.0-draft' })).toThrow();
 });
 
 test('unsupported versions and invalid strengths cannot silently render', () => {

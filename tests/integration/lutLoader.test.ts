@@ -2,7 +2,7 @@
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import manifest from '../../assets/lut-drafts/lut-authoring-0.1.0/c8ea7f44914526b054178910ff80954d4707e9b7e0a3f00f8df7f3d2c08c6969/filter-manifest.json';
+import manifest from '../../assets/lut-drafts/lut-authoring-0.1.0/56bbe40a76fd7c12ce88f2dad9544033386a25acc2cd9fa1f8a489185a7af284/filter-manifest.json';
 import { decodeLutPng } from '../../scripts/lib/lutAssets';
 import { createLutAssetLoader, type LutSelection } from '../../src/rendering/assets/lutLoader';
 import { assertLutPngContainer } from '../../src/rendering/assets/lutPng';

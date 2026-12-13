@@ -4,6 +4,7 @@ import { exportOriginalComparison, exportPhoto, renderJpeg, renderLutJpeg, rende
 import type { Draft, Snapshot } from '../../src/domain/capture/controller';
 import { matrixFor } from '../../src/domain/filters/testFilter';
 import { cameraSettings } from '../../src/domain/filters/cameraSettings';
+import { NO_RETRO } from '../../src/domain/filters/retroControls';
 import type { SkiaLutPipeline } from '../../src/rendering/adapters/lutSkia';
 jest.mock('../../src/rendering/adapters/spatialEffects', () => ({ createSpatialResources: jest.fn(), bindSpatialSource: jest.fn() }));
 jest.mock('../../src/rendering/adapters/bundledLutLoader', () => ({
@@ -182,7 +183,7 @@ test('export passes exact master intensity and releases frame binding after JPEG
   const binding = { shader: {} as ReturnType<SkiaLutPipeline['bindSource']>['shader'], dispose: jest.fn() };
   const pipeline: SkiaLutPipeline = { bindSource: jest.fn(() => binding), dispose: jest.fn() };
   r.rendered.encodeToBytes.mockImplementation(() => { throw new Error('encode'); });
-  expect(() => renderLutJpeg(jpeg, { ...cameraSettings('scene-dawn', 0.3), grain: 0, bloom: 0 }, pipeline)).toThrow('encode');
+  expect(() => renderLutJpeg(jpeg, { ...cameraSettings('scene-dawn', 0.3), ...NO_RETRO, grain: 0, bloom: 0 }, pipeline)).toThrow('encode');
   expect(pipeline.bindSource).toHaveBeenCalledWith(r.source, 0.3);
   expect(r.canvas.drawRect).toHaveBeenCalled();
   expect(r.canvas.drawImage).not.toHaveBeenCalled();

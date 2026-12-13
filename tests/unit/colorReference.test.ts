@@ -281,3 +281,56 @@ test.each(NEUTRAL_LOOKS)('%s preserves the neutral axis without a colored veil',
     expect(output[1]).toBeGreaterThan(output[2]);
   }
 });
+
+const FULL_GRADE = {
+  hueCompress: [{ centerDeg: 30, halfWidthDeg: 60, amount: 0.5 }],
+  hueLuma: [{ centerDeg: 240, halfWidthDeg: 45, gain: -0.2 }],
+  lumaSaturation: { shadows: 0.5, highlights: 0.7 }, vibrance: 0.4, density: 0.6,
+};
+
+test('an absent, empty or neutral grade leaves the original authoring result untouched', () => {
+  const base = createAuthoringTransform(definition({ saturation: 0.9 }));
+  for (const grade of [{}, { hueCompress: [], hueLuma: [], lumaSaturation: { shadows: 1, highlights: 1 }, vibrance: 0, density: 0 }]) {
+    const graded = createAuthoringTransform(definition({ saturation: 0.9, grade }));
+    for (const input of SAMPLES) expect(graded(input)).toEqual(base(input));
+  }
+});
+
+test('every grade term leaves the neutral axis exactly where the tone curve put it', () => {
+  const transform = createAuthoringTransform(definition({ grade: FULL_GRADE }));
+  for (let step = 0; step <= 100; step += 1) {
+    const gray = step / 100;
+    expectRgb(transform([gray, gray, gray]), [gray, gray, gray]);
+  }
+});
+
+test('grade terms: hue compress, hue luma, vibrance, tonal saturation and density', () => {
+  const only = (grade: FilterAuthoring['grade']) => createAuthoringTransform(definition({ grade }));
+  // Red is 30 degrees from the centre: weight 0.5, so it moves 0.5 * 0.5 * 30 = 7.5 degrees toward orange.
+  expectRgb(only({ hueCompress: FULL_GRADE.hueCompress })([1, 0, 0]), [1, 0.125, 0]);
+  expectRgb(only({ hueLuma: FULL_GRADE.hueLuma })([0, 0, 1]), [0, 0, 0.8]);
+  // HSV saturation 0.2 leaves 80% of the vibrance: chroma scales by 1 + 0.5 * 0.8.
+  expectRgb(only({ vibrance: 0.5 })([0.5, 0.4, 0.4]), [0.531496, 0.391496, 0.391496]);
+  expectRgb(only({ lumaSaturation: { shadows: 0, highlights: 1 } })([0.1, 0.05, 0.05]), [0.06063, 0.06063, 0.06063]);
+  expectRgb(only({ density: 1 })([1, 0, 0]), [0.6, 0, 0]);
+});
+
+test('hue compress never folds neighbouring hues over each other', () => {
+  const transform = createAuthoringTransform(definition({ grade: { hueCompress: [{ centerDeg: 190, halfWidthDeg: 70, amount: 0.8 }] } }));
+  let previous = -1;
+  for (let hue = 100; hue <= 280; hue += 1) {
+    const next = rgbToHsv(transform(hsvToRgb([hue, 1, 1])))[0];
+    expect(next).toBeGreaterThan(previous);
+    previous = next;
+  }
+});
+
+test.each([
+  { hueCompress: [{ centerDeg: 30, halfWidthDeg: 60, amount: 0.81 }] },
+  { hueCompress: [{ centerDeg: 360, halfWidthDeg: 60, amount: 0.5 }] },
+  { hueLuma: [{ centerDeg: 30, halfWidthDeg: 0, gain: 0.1 }] },
+  { hueLuma: [{ centerDeg: 30, halfWidthDeg: 60, gain: 0.51 }] },
+  { lumaSaturation: { shadows: 2.1, highlights: 1 } }, { vibrance: -1.1 }, { density: NaN },
+] satisfies FilterAuthoring['grade'][])('rejects an out-of-range grade without coercion: %j', grade => {
+  expect(() => createAuthoringTransform(definition({ grade }))).toThrow(RangeError);
+});

@@ -35,7 +35,24 @@ export type FilterAuthoring = Readonly<{
   shadowTintRgb: Rgb;
   highlightTintRgb: Rgb;
   hueBands: readonly HueBand[];
+  /** Optional chroma-only grade. Omitted or empty leaves earlier looks byte-identical. */
+  grade?: FilterGrade;
 }>;
+
+export type HueCompress = Readonly<{ centerDeg: number; halfWidthDeg: number; amount: number }>;
+export type HueLuma = Readonly<{ centerDeg: number; halfWidthDeg: number; gain: number }>;
+
+// Every term is masked by or proportional to chroma, so the neutral axis never moves.
+export type FilterGrade = Readonly<{
+  hueCompress?: readonly HueCompress[];
+  hueLuma?: readonly HueLuma[];
+  lumaSaturation?: Readonly<{ shadows: number; highlights: number }>;
+  vibrance?: number;
+  density?: number;
+}>;
+
+export type LookVersion = `0.${number}.0-draft`;
+export const LOOK_VERSION_PATTERN = /^0\.[1-9]\d?\.0-draft$/;
 
 // Authoring drafts are deliberately distinct from a future renderable manifest.
 export type DraftFilter = Readonly<{
@@ -43,7 +60,7 @@ export type DraftFilter = Readonly<{
   collection: CollectionId;
   name: string;
   caption: string;
-  lookVersion: '0.1.0-draft' | '0.2.0-draft' | '0.3.0-draft' | '0.4.0-draft' | '0.5.0-draft' | '0.6.0-draft';
+  lookVersion: LookVersion;
   status: 'design-draft';
   lut: null;
   authoring: FilterAuthoring;

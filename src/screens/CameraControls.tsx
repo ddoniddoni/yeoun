@@ -1,6 +1,8 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef } from 'react';
+import { ActivityIndicator, Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { CameraIcon, type CameraIconName } from './CameraIcon';
 import { useCameraTheme, createThemedStyles } from './ThemeProvider';
+import { useReduceMotion } from './useReduceMotion';
 
 export function CameraAction({ label, accessibilityLabel, onPress, disabled = false, primary = false, icon }: {
   label: string; accessibilityLabel?: string; onPress(): void; disabled?: boolean; primary?: boolean; icon?: CameraIconName;
@@ -37,11 +39,20 @@ export function ShutterButton({ status, onPress }: {
   const styles = useStyles();
   const disabled = status !== 'ready';
   const busy = status === 'processing';
+  const reduce = useReduceMotion();
+  const scale = useRef(new Animated.Value(1)).current;
+  const press = (toValue: number) => {
+    if (reduce) scale.setValue(1);
+    else Animated.spring(scale, { toValue, speed: 40, bounciness: 6, useNativeDriver: true }).start();
+  };
+  // A press that ends in capture disables the button before it reports the release.
+  useEffect(() => { if (disabled) scale.setValue(1); }, [disabled, scale]);
   // Preparing a selected look must block capture without changing the shutter's appearance.
   return <Pressable accessibilityRole="button" accessibilityLabel={busy ? '사진 처리 중' : status === 'preparing' ? '색감 준비 중' : '사진 촬영'}
     accessibilityState={{ disabled, busy: busy || status === 'preparing' }} disabled={disabled} onPress={onPress}
-    style={({ pressed }) => [styles.shutterRing, pressed && styles.pressed, (status === 'unavailable' || busy) && styles.disabled]}>
-    <View style={styles.shutterCore}>{busy ? <ActivityIndicator color={theme.onShutter} /> : null}</View>
+    onPressIn={() => press(0.86)} onPressOut={() => press(1)}
+    style={[styles.shutterRing, (status === 'unavailable' || busy) && styles.disabled]}>
+    <Animated.View style={[styles.shutterCore, { transform: [{ scale }] }]}>{busy ? <ActivityIndicator color={theme.onShutter} /> : null}</Animated.View>
   </Pressable>;
 }
 

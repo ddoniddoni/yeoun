@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { AppState, Linking, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { AccessibilityInfo, AppState, Linking, PanResponder, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useCameraDevice, useCameraPermission, usePhotoOutput } from 'react-native-vision-camera';
 import { CaptureController, type CaptureState } from '../domain/capture/controller';
 import { restoredState, type RestoredCapture } from '../domain/capture/recovery';
 import { editRecovery } from '../platform/storage/editRecovery';
 import { selectedFlashMode, type FlashSelection } from '../domain/capture/flash';
-import { cameraSettings, cameraSettingsKey, type CameraFilterId, type CameraSettings } from '../domain/filters/cameraSettings';
+import { CAMERA_FILTERS, cameraSettings, cameraSettingsKey, type CameraFilterId, type CameraSettings } from '../domain/filters/cameraSettings';
+import { adjacentFilterId, claimsHorizontalSwipe, swipeDirection, type SwipeDirection } from '../domain/filters/filterNavigation';
 import { createGrainSeed } from '../domain/filters/grainSeed';
 import { CameraPreview, type CameraPreviewHandle } from '../platform/camera/CameraPreview';
 import type { MeteringState } from '../domain/capture/meteringSession';
@@ -22,6 +23,7 @@ import { CameraSheet } from './CameraSheet';
 import { CameraDiagnosticsScreen } from './CameraDiagnosticsScreen';
 import { CameraAction, FrameCorners, IconButton, ShutterButton } from './CameraControls';
 import { CameraIcon } from './CameraIcon';
+import { CaptureFlash, FilterToast } from './CameraFeedback';
 import { CameraResultScreen } from './CameraResultScreen';
 import { CameraAssistControls, CameraGrid } from './CameraAssistControls';
 import { CameraMeteringControls, FocusTarget } from './CameraMeteringControls';
@@ -140,6 +142,24 @@ export function M0CameraScreen({ restored }: { restored?: RestoredCapture }) {
   };
   const controlsHidden = overlayOpen || panel !== undefined;
   const settingsDisabled = busy || !canCapture || returning || memory.switching;
+  // Sideways drags on the viewfinder step through the same order as the quick strip.
+  const swipeEnabled = !settingsDisabled && foreground && !controlsHidden;
+  const swipe = useRef<{ enabled: boolean; move(direction: SwipeDirection): void }>({ enabled: false, move: () => undefined });
+  swipe.current = { enabled: swipeEnabled, move: direction => {
+    const next = adjacentFilterId(settings.filterId, direction);
+    if (!swipeEnabled || !next) return;
+    selectFilter(next);
+    AccessibilityInfo.announceForAccessibility(CAMERA_FILTERS.find(filter => filter.id === next)?.name ?? '');
+  } };
+  const [swipeResponder] = useState(() => PanResponder.create({
+    // Claimed on move only, so a tap still reaches the focus target underneath.
+    onMoveShouldSetPanResponder: (_event, gesture) => swipe.current.enabled && claimsHorizontalSwipe(gesture.dx, gesture.dy),
+    onPanResponderTerminationRequest: () => true,
+    onPanResponderRelease: (_event, gesture) => {
+      const direction = swipeDirection(gesture.dx, gesture.dy, gesture.vx);
+      if (direction) swipe.current.move(direction);
+    },
+  }));
   const importDisabled = settingsDisabled || !foreground || diagnosticsOpen || metering.busy;
   const importPhoto = () => {
     if (importDisabled || discardPending.current) return;
@@ -197,7 +217,7 @@ export function M0CameraScreen({ restored }: { restored?: RestoredCapture }) {
               <Text style={styles.welcome}>카메라를 찾지 못했어요</Text>
               <Text style={styles.text}>아래 전환 버튼으로 다른 카메라를 선택해 주세요.</Text>
               <CameraAction icon="album" label="앨범 사진 편집" disabled={importDisabled} onPress={importPhoto} />
-            </View> : <View style={styles.viewfinder}>
+            </View> : <View style={styles.viewfinder} {...swipeResponder.panHandlers}>
               {/* A device key would recreate the session while reusing its photo output (iOS teardown abort). */}
               <CameraPreview ref={preview} device={device} photoOutput={photoOutput}
                 controlsEnabled={!meteringDisabled} onMetering={setMeteringState}
@@ -211,6 +231,8 @@ export function M0CameraScreen({ restored }: { restored?: RestoredCapture }) {
                 onPress={event => { void preview.current?.focus({ x: event.nativeEvent.locationX / previewWidth,
                   y: event.nativeEvent.locationY / (previewWidth * 4 / 3) }); }} />
               <FocusTarget state={metering} />
+              <FilterToast id={settings.filterId} />
+              <CaptureFlash active={state.phase === 'capturing'} />
               <View pointerEvents="none" style={styles.frameLabel}>
                 <Text style={styles.badge}>{comparison.active ? filterReady ? '원본 비교' : '원본 전환 중' : '3:4'}</Text>
                 {exposureLabel ? <Text style={styles.badge}>{exposureLabel}</Text> : null}
@@ -229,7 +251,7 @@ export function M0CameraScreen({ restored }: { restored?: RestoredCapture }) {
           </View>
         </View>
         <View style={styles.deck}>
-          <FilterControls settings={settings} disabled={settingsDisabled}
+          <FilterControls settings={settings} disabled={settingsDisabled} onSelect={selectFilter}
             onBrowse={() => { if (!settingsDisabled) setPanel('picker'); }} onOpen={() => setPanel('filter')} />
           {cameraError ? <View style={styles.notice}>
             <Text accessibilityRole="alert" style={styles.error}>{cameraError}</Text>

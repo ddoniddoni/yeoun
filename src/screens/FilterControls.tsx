@@ -4,7 +4,6 @@ import { CAMERA_COLLECTIONS, CAMERA_FILTERS, type CameraFilterId, type CameraSet
 import type { RetroAmount } from '../domain/filters/retroControls';
 import { CameraIcon, type CameraIconName } from './CameraIcon';
 import { IconButton } from './CameraControls';
-import { FilterSwatch } from './FilterSwatch';
 import { FilterThumbnail } from './FilterThumbnail';
 import { FavoriteButton, FavoritesMessage, useFilterFavorites } from './FilterFavorites';
 import { isFavoriteFilterId, type FavoriteFilterId } from '../domain/filters/favorites';
@@ -63,23 +62,43 @@ function FilterStrip({ selectedId, selectedVersion, disabled, onSelect, filters 
   </ScrollView>;
 }
 
-export function FilterControls({ settings, disabled, onBrowse, onOpen }: {
-  settings: CameraSettings; disabled: boolean; onBrowse(): void; onOpen(): void;
+/** Always-visible quick strip in the row the filter name used to occupy; it never changes the viewfinder's size. */
+export function FilterControls({ settings, disabled, onSelect, onBrowse, onOpen }: {
+  settings: CameraSettings; disabled: boolean; onSelect(id: CameraFilterId): void; onBrowse(): void; onOpen(): void;
 }) {
   const theme = useCameraTheme();
   const styles = useStyles();
-  const selected = CAMERA_FILTERS.find(filter => filter.id === settings.filterId);
+  const scroll = useRef<ScrollView>(null);
+  const offsets = useRef(new Map<CameraFilterId, number>());
+  const selectedId = settings.filterId;
+  // Keep one neighbour visible on the left so the strip reads as scrollable both ways.
+  const reveal = useCallback(() => {
+    const x = offsets.current.get(selectedId);
+    if (x !== undefined) scroll.current?.scrollTo({ x: Math.max(0, x - 56), animated: true });
+  }, [selectedId]);
+  useEffect(reveal, [reveal]);
   return <View style={styles.controls}>
     <View style={styles.selection}>
-      <Pressable accessibilityRole="button" accessibilityLabel={`${selected?.name ?? '현재 필터'}, 필터 선택 열기`}
-        accessibilityHint="예시 사진으로 색감을 비교하고 촬영 화면에 적용해요."
-        accessibilityState={{ disabled }} disabled={disabled} onPress={onBrowse}
-        style={({ pressed }) => [styles.selectionName, pressed && styles.pressed, disabled && styles.disabled]}>
-        <View style={styles.selectedArtwork}><FilterSwatch id={settings.filterId} size={28} /></View>
-        <Text numberOfLines={1} style={styles.name}>{selected?.name}</Text>
-        {settings.filterId !== 'original' ? <Text style={styles.value}>{Math.round(settings.intensity * 100)}<Text style={styles.unit}>%</Text></Text> : null}
-        <CameraIcon name="up" size={16} color={theme.secondary} />
-      </Pressable>
+      <ScrollView ref={scroll} horizontal showsHorizontalScrollIndicator={false} style={styles.quick}
+        contentContainerStyle={styles.quickContent} accessibilityRole="radiogroup" accessibilityLabel="필터 빠른 선택">
+        {CAMERA_FILTERS.map(filter => {
+          const selected = filter.id === selectedId;
+          return <Pressable key={filter.id} accessibilityRole="radio"
+            accessibilityLabel={selected ? `${filter.name}, 필터 목록 열기` : `${filter.name}, ${filter.caption}`}
+            accessibilityHint={selected ? '예시 사진으로 색감을 비교하고 촬영 화면에 적용해요.' : undefined}
+            accessibilityState={{ checked: selected, disabled }} disabled={disabled}
+            onLayout={event => { offsets.current.set(filter.id, event.nativeEvent.layout.x); if (selected) reveal(); }}
+            onPress={() => { if (selected) onBrowse(); else onSelect(filter.id); }}
+            style={({ pressed }) => [styles.quickItem, selected && styles.quickItemSelected, pressed && styles.pressed, disabled && styles.disabled]}>
+            <View style={[styles.quickThumb, selected && styles.quickThumbSelected]}><FilterThumbnail id={filter.id} /></View>
+            {selected ? <>
+              <Text numberOfLines={1} maxFontSizeMultiplier={1.4} style={styles.name}>{filter.name}</Text>
+              {filter.id !== 'original' ? <Text style={styles.value}>{Math.round(settings.intensity * 100)}<Text style={styles.unit}>%</Text></Text> : null}
+              <CameraIcon name="up" size={16} color={theme.secondary} />
+            </> : null}
+          </Pressable>;
+        })}
+      </ScrollView>
       <View style={styles.selectionActions}>
         <FavoriteButton id={settings.filterId} disabled={disabled} />
         <IconButton icon="sliders" label="필터 강도와 질감 조절" onPress={onOpen} disabled={disabled} />
@@ -213,12 +232,15 @@ function EffectAmount({ label, value, disabled, accent, onChange }: {
 const useStyles = createThemedStyles(theme => StyleSheet.create({
   controls: { paddingBottom: 4 },
   selection: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, height: 48 },
-  selectionName: { flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1, minWidth: 48, minHeight: 48 },
+  quick: { flex: 1, height: 48 }, quickContent: { alignItems: 'center', gap: 4, paddingRight: 8 },
+  quickItem: { height: 48, minWidth: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: theme.controlRadius },
+  quickItemSelected: { paddingLeft: 4, paddingRight: 8, maxWidth: 220 },
+  quickThumb: { width: 40, height: 40, borderRadius: 10, borderWidth: 2, borderColor: 'transparent', overflow: 'hidden' },
+  quickThumbSelected: { borderColor: theme.accent },
   selectionActions: { flexDirection: 'row' },
   stripViewport: { height: 144, flexGrow: 0, flexShrink: 0 },
   listMessage: { justifyContent: 'center', width: 220, paddingHorizontal: 4 },
   name: { color: theme.text, fontSize: 15, fontWeight: '600', flexShrink: 1 },
-  selectedArtwork: { width: 32, height: 36, borderRadius: 8, backgroundColor: theme.paper },
   value: { color: theme.secondary, fontFamily: theme.mono, fontSize: 12, fontVariant: ['tabular-nums'] }, unit: { fontSize: 12 },
   strip: { gap: 8, paddingVertical: 4 }, card: { width: 96, gap: 8 },
   cardFrame: { height: 96, borderRadius: 8, borderWidth: 2, borderColor: 'transparent', backgroundColor: theme.inset, padding: 2 },

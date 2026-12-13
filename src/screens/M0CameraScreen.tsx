@@ -10,6 +10,7 @@ import { adjacentFilterId, claimsHorizontalSwipe, swipeDirection, type SwipeDire
 import { createGrainSeed } from '../domain/filters/grainSeed';
 import { CameraPreview, type CameraPreviewHandle } from '../platform/camera/CameraPreview';
 import type { MeteringState } from '../domain/capture/meteringSession';
+import { nextZoomStop, pinchZoom, touchDistance, zoomLabel, type ZoomState } from '../domain/capture/zoom';
 import { capturePhoto } from '../platform/camera/capturePhoto';
 import { haptic } from '../platform/haptics';
 import { removeFile } from '../platform/files/drafts';
@@ -24,7 +25,7 @@ import { CameraSheet } from './CameraSheet';
 import { CameraDiagnosticsScreen } from './CameraDiagnosticsScreen';
 import { CameraAction, FrameCorners, IconButton, ShutterButton } from './CameraControls';
 import { CameraIcon } from './CameraIcon';
-import { CaptureFlash, FilterToast } from './CameraFeedback';
+import { CaptureFlash, Countdown, FilterToast } from './CameraFeedback';
 import { CameraResultScreen } from './CameraResultScreen';
 import { CameraAssistControls, CameraGrid } from './CameraAssistControls';
 import { CameraMeteringControls, FocusTarget } from './CameraMeteringControls';
@@ -34,6 +35,8 @@ import { OriginalComparisonControls } from './OriginalComparisonControls';
 import { usePreviewComparison } from './usePreviewComparison';
 import { useCameraTheme, createThemedStyles } from './ThemeProvider';
 const PHOTO_SIZE = { width: 4032, height: 3024 };
+const TIMER_STEPS = [0, 3, 10] as const;
+type TimerSeconds = typeof TIMER_STEPS[number];
 const LABELS: Record<CaptureState['phase'], string> = {
   idle: '오늘의 빛을, 오래 남을 색으로.', capturing: '순간을 담고 있어요', rendering: '사진에 색감을 입히고 있어요',
   picking: '앨범에서 사진 한 장을 골라 주세요', importing: '사진을 준비하고 있어요',
@@ -77,6 +80,12 @@ export function M0CameraScreen({ restored }: { restored?: RestoredCapture }) {
   const [meteringState, setMeteringState] = useState<MeteringState>({ deviceId: '', ready: false, busy: false });
   const metering: MeteringState = meteringState.deviceId === device?.id ? meteringState
     : { deviceId: device?.id ?? '', ready: false, busy: false };
+  const [zoomState, setZoomState] = useState<ZoomState>({ deviceId: '', value: 1 });
+  const zoom: ZoomState = zoomState.deviceId === device?.id ? zoomState : { deviceId: device?.id ?? '', value: 1 };
+  // Self-timer: chosen for this session only; `countdown` is the seconds left while it runs.
+  const [timer, setTimer] = useState<TimerSeconds>(0);
+  const [countdown, setCountdown] = useState<number>();
+  const [timerNote, setTimerNote] = useState<string>();
   const comparisonContext = `${cameraSettingsKey(settings)}/${filterRevision}/${grainSeed}/${device?.id ?? 'none'}/${foreground}`;
   const markReady = useCallback(() => { readyRef.current = true; setReady(true); }, []);
   const markStopped = useCallback(() => { readyRef.current = false; setReady(false); }, []);
@@ -156,15 +165,73 @@ export function M0CameraScreen({ restored }: { restored?: RestoredCapture }) {
     selectFilter(next);
     AccessibilityInfo.announceForAccessibility(CAMERA_FILTERS.find(filter => filter.id === next)?.name ?? '');
   } };
+  // Two fingers on the viewfinder zoom; the same responder owns both gestures so they cannot fight.
+  const zoomEnabled = !meteringDisabled && !!zoom.range && !controlsHidden;
+  const pinch = useRef({ enabled: false, value: 1 });
+  pinch.current = { enabled: zoomEnabled, value: zoom.value };
+  const gesture = useRef<{ start?: { distance: number; zoom: number }; pinched: boolean }>({ pinched: false });
   const [swipeResponder] = useState(() => PanResponder.create({
     // Claimed on move only, so a tap still reaches the focus target underneath.
-    onMoveShouldSetPanResponder: (_event, gesture) => swipe.current.enabled && claimsHorizontalSwipe(gesture.dx, gesture.dy),
+    onMoveShouldSetPanResponder: (event, move) => (pinch.current.enabled && event.nativeEvent.touches.length === 2) ||
+      (swipe.current.enabled && claimsHorizontalSwipe(move.dx, move.dy)),
+    onPanResponderGrant: () => { gesture.current = { pinched: false }; },
+    onPanResponderMove: event => {
+      const [first, second, extra] = event.nativeEvent.touches;
+      if (!first || !second || extra || !pinch.current.enabled) { gesture.current.start = undefined; return; }
+      const distance = touchDistance(first, second);
+      // The start is taken again whenever the second finger returns, so zoom never jumps.
+      const start = gesture.current.start ??= { distance, zoom: pinch.current.value };
+      gesture.current.pinched = true;
+      preview.current?.zoom(pinchZoom(start.zoom, start.distance, distance));
+    },
     onPanResponderTerminationRequest: () => true,
-    onPanResponderRelease: (_event, gesture) => {
-      const direction = swipeDirection(gesture.dx, gesture.dy, gesture.vx);
+    onPanResponderRelease: (_event, move) => {
+      // A gesture that zoomed is never also a filter swipe.
+      if (gesture.current.pinched) return;
+      const direction = swipeDirection(move.dx, move.dy, move.vx);
       if (direction) swipe.current.move(direction);
     },
   }));
+  const fire = () => {
+    const exposure = preview.current?.captureExposure();
+    if (shutterDisabled || !exposure) return false;
+    haptic('shutter');
+    void controller.capture(settings, position, grainSeed, flashMode, exposure).then(() => {
+      if (controller.state.phase === 'cancelled') setGrainSeed(createGrainSeed());
+    });
+    return true;
+  };
+  // Focusing or a look still loading only delays the timer's shot; these end the countdown.
+  const countdownBlocked = !permission.hasPermission || !device || !foreground || !!cameraError || busy || !canCapture ||
+    overlayOpen || returning || comparison.active || panel !== undefined;
+  const shutter = useRef(fire);
+  shutter.current = fire;
+  useEffect(() => {
+    if (countdown === undefined) return undefined;
+    if (countdownBlocked) { setCountdown(undefined); return undefined; }
+    const id = setTimeout(() => {
+      if (countdown > 1) { haptic('select'); setCountdown(countdown - 1); return; }
+      setCountdown(undefined);
+      // No photo was taken, so say so instead of ending silently.
+      if (!shutter.current()) {
+        setTimerNote('타이머 촬영을 시작하지 못했어요. 다시 눌러 주세요.');
+        AccessibilityInfo.announceForAccessibility('타이머 촬영을 시작하지 못했어요.');
+      }
+    }, 1000);
+    return () => clearTimeout(id);
+  }, [countdown, countdownBlocked]);
+  const pressShutter = () => {
+    setTimerNote(undefined);
+    if (countdown !== undefined) {
+      setCountdown(undefined);
+      AccessibilityInfo.announceForAccessibility('타이머를 취소했어요.');
+      return;
+    }
+    if (timer === 0) { fire(); return; }
+    if (shutterDisabled) return;
+    haptic('select'); setCountdown(timer);
+    AccessibilityInfo.announceForAccessibility(`${timer}초 뒤에 촬영해요. 셔터를 다시 누르면 취소돼요.`);
+  };
   const importDisabled = settingsDisabled || !foreground || diagnosticsOpen || metering.busy;
   const importPhoto = () => {
     if (importDisabled || discardPending.current) return;
@@ -228,7 +295,7 @@ export function M0CameraScreen({ restored }: { restored?: RestoredCapture }) {
                 controlsEnabled={!meteringDisabled} onMetering={setMeteringState}
                 active={foreground && !cameraError && !overlayOpen && !importing} settings={comparison.previewSettings} grainSeed={grainSeed} filterRequestKey={filterRequestKey}
                 onFilterStatus={setFilterStatus} onReady={markReady} onStopped={markStopped}
-                onRunningChange={onRunningChange} onError={onCameraError} onInfo={setInfo} />
+                onRunningChange={onRunningChange} onError={onCameraError} onInfo={setInfo} onZoom={setZoomState} />
               {grid ? <CameraGrid /> : null}
               <FrameCorners />
               <Pressable accessible={false} importantForAccessibility="no" style={StyleSheet.absoluteFill}
@@ -238,6 +305,7 @@ export function M0CameraScreen({ restored }: { restored?: RestoredCapture }) {
               <FocusTarget state={metering} />
               <FilterToast id={settings.filterId} />
               <CaptureFlash active={state.phase === 'capturing'} />
+              <Countdown seconds={countdown} />
               <View pointerEvents="none" style={styles.frameLabel}>
                 <Text style={styles.badge}>{comparison.active ? filterReady ? '원본 비교' : '원본 전환 중' : '3:4'}</Text>
                 {exposureLabel ? <Text style={styles.badge}>{exposureLabel}</Text> : null}
@@ -252,6 +320,25 @@ export function M0CameraScreen({ restored }: { restored?: RestoredCapture }) {
                   {currentFilterStatus?.phase === 'applying' ? '색감을 적용하고 있어요…' : '색감 준비 중…'}
                 </Text> : null}
               </View>
+              {panel === undefined ? <View pointerEvents="box-none" style={styles.frameTools}>
+                {zoom.range ? <Pressable accessibilityRole="button" accessibilityLabel={`줌 ${zoomLabel(zoom.value)}`}
+                  accessibilityHint="1배와 2배를 오가요. 화면을 두 손가락으로 벌려도 확대돼요."
+                  accessibilityState={{ disabled: !zoomEnabled }} disabled={!zoomEnabled}
+                  onPress={() => { haptic('select'); preview.current?.zoom(nextZoomStop(zoom.value, zoom.range!)); }}
+                  style={({ pressed }) => [styles.frameTool, pressed && styles.pressed, !zoomEnabled && styles.disabled]}>
+                  <Text style={[styles.frameToolText, zoom.value > zoom.range.min && { color: theme.accent }]}>{zoomLabel(zoom.value)}</Text>
+                </Pressable> : <View />}
+                <Pressable accessibilityRole="button" accessibilityLabel={timer === 0 ? '타이머 꺼짐' : `타이머 ${timer}초`}
+                  accessibilityHint="끔, 3초, 10초 순서로 바뀌어요."
+                  accessibilityState={{ disabled: settingsDisabled || countdown !== undefined }}
+                  disabled={settingsDisabled || countdown !== undefined}
+                  onPress={() => { haptic('select'); setTimerNote(undefined);
+                    setTimer(TIMER_STEPS[(TIMER_STEPS.indexOf(timer) + 1) % TIMER_STEPS.length]!); }}
+                  style={({ pressed }) => [styles.frameTool, pressed && styles.pressed,
+                    (settingsDisabled || countdown !== undefined) && styles.disabled]}>
+                  <Text style={[styles.frameToolText, timer > 0 && { color: theme.accent }]}>{timer === 0 ? '타이머' : `${timer}초`}</Text>
+                </Pressable>
+              </View> : null}
             </View>}
           </View>
         </View>
@@ -284,19 +371,14 @@ export function M0CameraScreen({ restored }: { restored?: RestoredCapture }) {
           <CameraIcon name="compare" size={26} color={comparison.active ? theme.accent : theme.text} />
           {comparison.active ? <View style={[styles.activeDot, { backgroundColor: theme.accent }]} /> : null}
         </Pressable>
-        <ShutterButton status={shutterStatus} onPress={() => {
-          const exposure = preview.current?.captureExposure();
-          if (!shutterDisabled && exposure) haptic('shutter');
-          if (!shutterDisabled && exposure) void controller.capture(settings, position, grainSeed, flashMode, exposure).then(() => {
-            if (controller.state.phase === 'cancelled') setGrainSeed(createGrainSeed());
-          });
-        }} />
+        {/* While the timer runs the shutter stays pressable: a second press cancels it. */}
+        <ShutterButton status={countdown !== undefined ? 'ready' : shutterStatus} counting={countdown !== undefined} onPress={pressShutter} />
         <Pressable accessibilityRole="button" accessibilityLabel={position === 'back' ? '전면 카메라로 전환' : '후면 카메라로 전환'}
           disabled={flipDisabled} accessibilityState={{ disabled: flipDisabled }}
           onPress={() => {
             if (flipDisabled || (device && permission.hasPermission && !cameraError && !readyRef.current)) return;
             // Close synchronously too: two taps may arrive before React renders disabled.
-            markStopped(); setCameraError(undefined); setFlashSelection(undefined);
+            markStopped(); setCameraError(undefined); setFlashSelection(undefined); setCountdown(undefined);
             setPosition(value => value === 'back' ? 'front' : 'back');
           }}
           style={({ pressed }) => [styles.sideControl, pressed && styles.pressed,
@@ -305,8 +387,9 @@ export function M0CameraScreen({ restored }: { restored?: RestoredCapture }) {
         </Pressable>
       </View>
       <Text accessibilityLiveRegion="polite" numberOfLines={2} style={[styles.captureStatus, { height: 32 * fontScale }]}>
-        {comparison.active ? '원본 비교 중 · 비교를 끄면 촬영할 수 있어요' : metering.busy ? metering.message
-          : state.phase !== 'idle' ? LABELS[state.phase] : ' '}
+        {countdown !== undefined ? '셔터를 다시 누르면 타이머를 취소해요'
+          : comparison.active ? '원본 비교 중 · 비교를 끄면 촬영할 수 있어요' : metering.busy ? metering.message
+          : state.phase !== 'idle' ? LABELS[state.phase] : timerNote ?? ' '}
       </Text>
     </View>
     {panel && !overlayOpen ? <CameraSheet title={panel === 'camera' ? '촬영 설정' : panel === 'picker' ? '필터' : '나의 색감'}
@@ -393,7 +476,11 @@ const useStyles = createThemedStyles(theme => StyleSheet.create({
   frameLabel: { position: 'absolute', left: 12, right: 12, top: 12, flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
   badge: { color: theme.onPhoto, backgroundColor: theme.photoOverlay, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8,
     fontFamily: theme.mono, fontSize: 12, fontVariant: ['tabular-nums'] },
-  filterNotice: { position: 'absolute', left: 12, right: 12, bottom: 16, alignItems: 'center' },
+  filterNotice: { position: 'absolute', left: 12, right: 12, bottom: 68, alignItems: 'center' },
+  frameTools: { position: 'absolute', left: 8, right: 8, bottom: 8, flexDirection: 'row', justifyContent: 'space-between' },
+  frameTool: { minWidth: 48, height: 48, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center' },
+  frameToolText: { color: theme.onPhoto, backgroundColor: theme.photoOverlay, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 14,
+    overflow: 'hidden', fontSize: 13, fontWeight: '600', fontVariant: ['tabular-nums'] },
   filterNoticeText: { color: theme.onPhoto, fontSize: 12, lineHeight: 18, textAlign: 'center',
     backgroundColor: theme.photoOverlay, paddingHorizontal: 12, paddingVertical: 8, borderRadius: theme.controlRadius },
   filterError: { minHeight: 48, justifyContent: 'center' },

@@ -47,9 +47,22 @@ export function CaptureFlash({ active }: { active: boolean }) {
     importantForAccessibility="no-hide-descendants" style={[StyleSheet.absoluteFill, styles.flash, { opacity }]} />;
 }
 
+/** Seconds left on the self-timer. The caller announces the start; each tick is also a haptic. */
+export function Countdown({ seconds }: { seconds: number | undefined }) {
+  const theme = useCameraTheme();
+  if (seconds === undefined) return null;
+  return <Animated.View pointerEvents="none" accessible={false} accessibilityElementsHidden
+    importantForAccessibility="no-hide-descendants" style={[StyleSheet.absoluteFill, styles.countdown]}>
+    <Text style={[styles.countdownText, { color: theme.onPhoto }]}>{seconds}</Text>
+  </Animated.View>;
+}
+
 const styles = StyleSheet.create({
   toast: { position: 'absolute', left: 16, right: 16, top: '42%', alignItems: 'center', gap: 4 },
   toastName: { fontSize: 20, lineHeight: 28, fontWeight: '600', paddingHorizontal: 16, paddingVertical: 4, borderRadius: 12, overflow: 'hidden' },
   toastCaption: { fontSize: 12, lineHeight: 18, paddingHorizontal: 12, paddingVertical: 4, borderRadius: 12, overflow: 'hidden', textAlign: 'center' },
   flash: { backgroundColor: '#FFFFFF' },
+  countdown: { alignItems: 'center', justifyContent: 'center' },
+  countdownText: { fontSize: 96, lineHeight: 112, fontWeight: '200', fontVariant: ['tabular-nums'],
+    textShadowColor: 'rgba(0,0,0,0.55)', textShadowRadius: 12, textShadowOffset: { width: 0, height: 1 } },
 });

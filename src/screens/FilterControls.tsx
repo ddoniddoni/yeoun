@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
-import { CAMERA_COLLECTIONS, CAMERA_FILTERS, type CameraFilterId, type CameraSettings } from '../domain/filters/cameraSettings';
+import { CAMERA_COLLECTIONS, CAMERA_FILTERS, SELECTABLE_FILTERS, isRetiredFilter, type CameraFilterId, type CameraSettings } from '../domain/filters/cameraSettings';
 import type { RetroAmount } from '../domain/filters/retroControls';
 import { CameraIcon, type CameraIconName } from './CameraIcon';
 import { IconButton } from './CameraControls';
@@ -12,18 +12,23 @@ import { useCameraTheme, createThemedStyles } from './ThemeProvider';
 import { RecipeControls } from './RecipeControls';
 
 const FILTER_GROUPS = [
-  { name: '전체', filters: CAMERA_FILTERS },
+  { name: '전체', filters: SELECTABLE_FILTERS },
   ...CAMERA_COLLECTIONS.filter(collection => collection.name !== '원본').map(collection => ({
     name: collection.name, filters: CAMERA_FILTERS.filter(filter => collection.ids.includes(filter.id)),
   })),
 ];
 const FILTER_BY_ID = new Map(CAMERA_FILTERS.map(filter => [filter.id, filter]));
+/** A retired look in use is listed last, so the current selection is never missing from the list. */
+function withCurrent(id: CameraFilterId): ReadonlyArray<typeof CAMERA_FILTERS[number]> {
+  return isRetiredFilter(id) ? [...SELECTABLE_FILTERS, FILTER_BY_ID.get(id)!] : SELECTABLE_FILTERS;
+}
+const RETIRED_NOTE = '목록에서 뺀 이전 필터예요 · 즐겨찾기와 내 색감에서는 계속 쓸 수 있어요';
 function useFavoriteList(ids: readonly FavoriteFilterId[]) {
   // Keep the original available in every favorites view; never auto-select a different look.
   return useMemo(() => [CAMERA_FILTERS[0], ...ids.map(id => FILTER_BY_ID.get(id)!)], [ids]);
 }
 
-function FilterStrip({ selectedId, selectedVersion, disabled, onSelect, filters = CAMERA_FILTERS, favoriteIds, message }: {
+function FilterStrip({ selectedId, selectedVersion, disabled, onSelect, filters = SELECTABLE_FILTERS, favoriteIds, message }: {
   selectedId: CameraFilterId; selectedVersion: string; disabled: boolean; onSelect(id: CameraFilterId): void;
   filters?: ReadonlyArray<typeof CAMERA_FILTERS[number]>;
   favoriteIds: readonly FavoriteFilterId[]; message?: ReactNode;
@@ -71,6 +76,7 @@ export function FilterControls({ settings, disabled, onSelect, onBrowse, onOpen 
   const scroll = useRef<ScrollView>(null);
   const offsets = useRef(new Map<CameraFilterId, number>());
   const selectedId = settings.filterId;
+  const quickFilters = useMemo(() => withCurrent(selectedId), [selectedId]);
   // Keep one neighbour visible on the left so the strip reads as scrollable both ways.
   const reveal = useCallback(() => {
     const x = offsets.current.get(selectedId);
@@ -81,7 +87,7 @@ export function FilterControls({ settings, disabled, onSelect, onBrowse, onOpen 
     <View style={styles.selection}>
       <ScrollView ref={scroll} horizontal showsHorizontalScrollIndicator={false} style={styles.quick}
         contentContainerStyle={styles.quickContent} accessibilityRole="radiogroup" accessibilityLabel="필터 빠른 선택">
-        {CAMERA_FILTERS.map(filter => {
+        {quickFilters.map(filter => {
           const selected = filter.id === selectedId;
           return <Pressable key={filter.id} accessibilityRole="radio"
             accessibilityLabel={selected ? `${filter.name}, 필터 목록 열기` : `${filter.name}, ${filter.caption}`}
@@ -116,7 +122,10 @@ export function FilterPickerPanel({ settings, disabled, onSelect, compact = fals
   const [groupName, setGroupName] = useState('전체');
   const favorites = useFilterFavorites();
   const favoriteFilters = useFavoriteList(favorites.ids);
-  const groups = useMemo(() => [FILTER_GROUPS[0]!, { name: '즐겨찾기', filters: favoriteFilters }, ...FILTER_GROUPS.slice(1)], [favoriteFilters]);
+  const groups = useMemo(() => [{ name: '전체', filters: withCurrent(settings.filterId) },
+    { name: '즐겨찾기', filters: favoriteFilters }, ...FILTER_GROUPS.slice(1)], [favoriteFilters, settings.filterId]);
+  const retainedNote = isRetainedLook(settings.filterId, settings.lookVersion)
+    ? '저장해 둔 색감이에요 · 필터를 다시 고르면 새 색감이 적용돼요' : isRetiredFilter(settings.filterId) ? RETIRED_NOTE : undefined;
   const group = groups.find(item => item.name === groupName)!;
   const selected = CAMERA_FILTERS.find(filter => filter.id === settings.filterId);
   return <View style={styles.browser}>
@@ -138,12 +147,10 @@ export function FilterPickerPanel({ settings, disabled, onSelect, compact = fals
     {!compact ? <View style={styles.captionRow}>
       <View style={styles.captionText}>
         <Text style={styles.selectedName}>{selected?.name}</Text>
-        <Text style={styles.caption}>{isRetainedLook(settings.filterId, settings.lookVersion)
-          ? '저장해 둔 색감이에요 · 필터를 다시 고르면 새 색감이 적용돼요' : selected?.caption}</Text>
+        <Text style={styles.caption}>{retainedNote ?? selected?.caption}</Text>
       </View>
       <FavoriteButton id={settings.filterId} disabled={disabled} />
-    </View> : isRetainedLook(settings.filterId, settings.lookVersion)
-      ? <Text style={styles.caption}>저장해 둔 색감이에요 · 필터를 다시 고르면 새 색감이 적용돼요</Text> : null}
+    </View> : retainedNote ? <Text style={styles.caption}>{retainedNote}</Text> : null}
   </View>;
 }
 

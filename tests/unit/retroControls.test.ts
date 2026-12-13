@@ -1,12 +1,17 @@
-import { CAMERA_COLLECTIONS, CAMERA_FILTERS, cameraSettings, cameraSettingsKey, copyCameraSettings } from '../../src/domain/filters/cameraSettings';
+import { CAMERA_COLLECTIONS, CAMERA_FILTERS, RETIRED_FILTER_IDS, SELECTABLE_FILTERS, cameraSettings, cameraSettingsKey, copyCameraSettings } from '../../src/domain/filters/cameraSettings';
 import { NO_RETRO, RETRO_AMOUNTS, assertStampDate, hasSpatialEffects, localStampDate } from '../../src/domain/filters/retroControls';
 import { applyRetroSample, halationLinear, retroHash, sharpenLinear, softenLinear } from '../../src/rendering/reference/retro';
 
 test('each selectable look has one collection; new looks have distinct defaults without surprise overlays', () => {
   const ids = CAMERA_COLLECTIONS.flatMap(collection => collection.ids);
-  expect(ids).toHaveLength(CAMERA_FILTERS.length);
+  expect(ids).toHaveLength(SELECTABLE_FILTERS.length);
   expect(new Set(ids).size).toBe(ids.length);
-  for (const filter of CAMERA_FILTERS) expect(ids).toContain(filter.id);
+  for (const filter of SELECTABLE_FILTERS) expect(ids).toContain(filter.id);
+  expect(SELECTABLE_FILTERS).toHaveLength(CAMERA_FILTERS.length - RETIRED_FILTER_IDS.length);
+  for (const id of RETIRED_FILTER_IDS) {
+    expect(ids).not.toContain(id);
+    expect(cameraSettings(id).filterId).toBe(id);
+  }
   for (const id of ['retro-film', 'retro-digital', 'retro-rose', 'retro-travel'] as const) {
     expect(cameraSettings(id)).toMatchObject({ dateStamp: id === 'retro-film', lightLeak: 0, dust: 0 });
   }

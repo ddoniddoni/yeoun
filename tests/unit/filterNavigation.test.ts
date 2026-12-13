@@ -1,4 +1,4 @@
-import { CAMERA_FILTERS } from '../../src/domain/filters/cameraSettings';
+import { RETIRED_FILTER_IDS, SELECTABLE_FILTERS } from '../../src/domain/filters/cameraSettings';
 import { adjacentFilterId, claimsHorizontalSwipe, swipeDirection } from '../../src/domain/filters/filterNavigation';
 
 test('only a clearly sideways drag is claimed, leaving taps and vertical scrolling alone', () => {
@@ -30,12 +30,20 @@ test('diagonal, vertical and non-finite gestures never change the look', () => {
 });
 
 test('neighbours follow the strip order and the list does not wrap', () => {
-  const ids = CAMERA_FILTERS.map(filter => filter.id);
+  const ids = SELECTABLE_FILTERS.map(filter => filter.id);
   expect(adjacentFilterId('original', 'previous')).toBeUndefined();
   expect(adjacentFilterId('original', 'next')).toBe(ids[1]);
   expect(adjacentFilterId(ids[ids.length - 1]!, 'next')).toBeUndefined();
   for (let index = 1; index < ids.length; index += 1) {
     expect(adjacentFilterId(ids[index]!, 'previous')).toBe(ids[index - 1]);
     expect(adjacentFilterId(ids[index - 1]!, 'next')).toBe(ids[index]);
+  }
+});
+
+test('a retired look sits after the list: swiping back returns to the last listed look', () => {
+  const last = SELECTABLE_FILTERS[SELECTABLE_FILTERS.length - 1]!.id;
+  for (const id of RETIRED_FILTER_IDS) {
+    expect(adjacentFilterId(id, 'previous')).toBe(last);
+    expect(adjacentFilterId(id, 'next')).toBeUndefined();
   }
 });

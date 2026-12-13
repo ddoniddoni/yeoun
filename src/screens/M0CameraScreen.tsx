@@ -11,6 +11,7 @@ import { createGrainSeed } from '../domain/filters/grainSeed';
 import { CameraPreview, type CameraPreviewHandle } from '../platform/camera/CameraPreview';
 import type { MeteringState } from '../domain/capture/meteringSession';
 import { capturePhoto } from '../platform/camera/capturePhoto';
+import { haptic } from '../platform/haptics';
 import { removeFile } from '../platform/files/drafts';
 import { saveToGallery } from '../platform/media/gallery';
 import { sharePhoto } from '../platform/media/sharePhoto';
@@ -125,7 +126,11 @@ export function M0CameraScreen({ restored }: { restored?: RestoredCapture }) {
   const applySettings = (next: CameraSettings) => {
     if (memoryStore.setSettings(next)) setFilterRevision(value => value + 1);
   };
-  const selectFilter = (id: CameraFilterId) => applySettings(cameraSettings(id));
+  const selectFilter = (id: CameraFilterId) => {
+    // One tick per new look, whether it came from a swipe, the strip or the picker.
+    if (id !== settings.filterId) haptic('select');
+    applySettings(cameraSettings(id));
+  };
   const openSettings = () => { void Linking.openSettings().catch(showError); };
   const closeDiagnostics = useCallback(() => {
     setReady(false); setDiagnosticsOpen(false); setFilterRevision(value => value + 1);
@@ -228,7 +233,7 @@ export function M0CameraScreen({ restored }: { restored?: RestoredCapture }) {
               <FrameCorners />
               <Pressable accessible={false} importantForAccessibility="no" style={StyleSheet.absoluteFill}
                 disabled={meteringDisabled || !metering.ready || metering.busy || !metering.focusSupported}
-                onPress={event => { void preview.current?.focus({ x: event.nativeEvent.locationX / previewWidth,
+                onPress={event => { haptic('focus'); void preview.current?.focus({ x: event.nativeEvent.locationX / previewWidth,
                   y: event.nativeEvent.locationY / (previewWidth * 4 / 3) }); }} />
               <FocusTarget state={metering} />
               <FilterToast id={settings.filterId} />
@@ -281,6 +286,7 @@ export function M0CameraScreen({ restored }: { restored?: RestoredCapture }) {
         </Pressable>
         <ShutterButton status={shutterStatus} onPress={() => {
           const exposure = preview.current?.captureExposure();
+          if (!shutterDisabled && exposure) haptic('shutter');
           if (!shutterDisabled && exposure) void controller.capture(settings, position, grainSeed, flashMode, exposure).then(() => {
             if (controller.state.phase === 'cancelled') setGrainSeed(createGrainSeed());
           });

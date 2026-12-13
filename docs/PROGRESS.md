@@ -1,6 +1,17 @@
 # 개발 진행 기록
 
-## 현재 상태 — 2026-12-14 촬영 손맛(D1)과 상시 필터 스트립(D3)
+## 현재 상태 — 2026-12-14 햅틱 피드백
+
+- 요청/준비: 사용자가 `expo-haptics` 설치와 햅틱 추가를 승인했다. PR #48 병합 후 clean develop `f528897`에서 `feature/camera-haptics`로 진행했다.
+- 패키지: `expo-haptics` 55.0.18(MIT, Expo 공식, 설치 크기 약 260KB, 추가 의존성 없음, peer `expo`). 설치된 `expo/bundledNativeModules.json`의 SDK 55 지정 범위 `~55.0.18`과 npm 메타데이터를 확인하고 exact 버전으로 고정했다. iOS 권한 없음. Android는 라이브러리 manifest가 `VIBRATE`(일반 권한, 사용자 동의 창 없음)를 선언하므로 app.json 권한 목록에도 명시했다.
+- 동작: 필터가 실제로 바뀔 때 selection 한 번(스와이프·스트립·선택창 공통, 같은 필터 재선택·슬라이더 조절은 제외), 탭 초점에 light impact, 촬영이 실제로 시작될 때 medium impact. 셔터가 막혀 있으면 울리지 않는다.
+- 구조: `src/platform/haptics.ts` 한 곳에서 첫 사용 때 모듈을 불러온다. 호출은 기다리지 않고 실패를 삼킨다. 햅틱 실패가 촬영·초점·필터 변경을 막지 않는다. 이 모듈이 없는 기존 개발 앱에서는 진동만 빠진다.
+- 변경 파일: package.json, package-lock.json, app.json, src/platform/haptics.ts(신규), src/screens/M0CameraScreen.tsx, 문서 5개.
+- 실제 명령과 결과: `npm view expo-haptics@~55.0.18 version license peerDependencies dependencies` 조회, `npm install --save-exact expo-haptics@55.0.18` 완료(lockfile +10줄). npm이 fsevents·unrs-resolver의 install script를 allowScripts 밖이라 차단했다고 알렸으며 기존 정책 그대로 두었다. `git diff --check`.
+- **NOT_RUN:** lint/typecheck/Jest/JS·native build/prebuild/pod install/기기 실행. 네이티브 모듈이 추가됐으므로 개발 앱을 다시 빌드해야 진동이 동작한다. 실제 진동 세기·타이밍, 무음/저전력 모드, Android 기기별 차이, 생성된 AndroidManifest의 권한은 확인하지 않았다.
+- 다음: 재빌드 후 D1·D3·햅틱을 함께 기기 확인. 이후 D2 또는 F2.
+
+## 이전 기록 — 2026-12-14 촬영 손맛(D1)과 상시 필터 스트립(D3)
 
 - 요청/준비: 사용자가 D1·D3 디자인 강화를 요청했다. PR #47 병합 후 clean develop `f162c25`에서 `feature/camera-swipe-strip`으로 진행했다.
 - D1 스와이프: 미리보기를 좌우로 밀면 필터가 바뀐다. 왼쪽으로 밀면 다음, 오른쪽은 이전이며 목록 끝에서 넘어가지 않는다. 순서는 스트립과 같다. RN 기본 `PanResponder`를 쓰고 가로 이동이 분명할 때만 제스처를 가져가므로 탭 초점과 세로 스크롤은 그대로다. 판정은 순수 함수(`filterNavigation.ts`)로 분리했다. 설정 잠금·백그라운드·패널/결과 화면에서는 동작하지 않는다.

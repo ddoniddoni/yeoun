@@ -2,6 +2,7 @@ import { cameraSettings, copyCameraSettings } from '../../src/domain/filters/cam
 import { readRecipe, recipeName, recipeSettingsForContext, serializeRecipe } from '../../src/domain/recipes/recipe';
 import { recipeFingerprint } from '../../src/storage/recipeCatalog';
 import previousManifest from '../../assets/lut-drafts/lut-authoring-0.1.0/c0f1e92e3a92bcfa8945db7e8a720ad2d3a247fdc7d4af1451db17c06484e8a6/filter-manifest.json';
+import gradeBaseline from '../../assets/lut-drafts/lut-authoring-0.1.0/c8ea7f44914526b054178910ff80954d4707e9b7e0a3f00f8df7f3d2c08c6969/filter-manifest.json';
 import { grainStyle } from '../../src/domain/filters/grainStyle';
 import { LUT_SKIA_BACKEND_VERSION } from '../../src/rendering/shaders/lut';
 import { SPATIAL_BACKEND_VERSION } from '../../src/rendering/shaders/spatial';
@@ -23,6 +24,22 @@ test.each(['portrait-clear', 'food-cafe', 'retro-travel'] as const)(
     expect(recipe).toMatchObject({ available: true, settings });
     expect(recipeFingerprint(cameraSettings(filterId))).not.toBe(savedFingerprint);
     expect(cameraSettings(filterId).lookVersion).not.toBe(look.lookVersion);
+  },
+);
+
+test.each(['light-milk', 'scene-dawn', 'portrait-clear', 'time-night'] as const)(
+  'a %s recipe saved before the grade revision keeps its exact fingerprint', filterId => {
+    const look = gradeBaseline.assets.find(asset => asset.filterId === filterId)!;
+    const identity = gradeBaseline.assets.find(asset => asset.filterId === 'identity')!;
+    const settings = { ...cameraSettings(filterId), lookVersion: look.lookVersion, intensity: 0.8, sharpness: 0, lightLeak: 0 };
+    const grain = grainStyle(filterId);
+    const savedFingerprint = [settings.rendererVersion, gradeBaseline.renderContractVersion, gradeBaseline.engineVersion,
+      look.lookVersion, look.sha256, identity.sha256, LUT_SKIA_BACKEND_VERSION, SPATIAL_BACKEND_VERSION,
+      grain.resolution, grain.amplitude].join('/');
+    expect(recipeFingerprint(copyCameraSettings(settings))).toBe(savedFingerprint);
+    expect(readRecipe(id, '이전 색감', 1, JSON.stringify({ settings, fingerprint: savedFingerprint }), recipeFingerprint))
+      .toMatchObject({ available: true, settings });
+    expect(recipeFingerprint(cameraSettings(filterId))).not.toBe(savedFingerprint);
   },
 );
 

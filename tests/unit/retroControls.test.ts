@@ -15,7 +15,7 @@ test('each selectable look has one collection; new looks have distinct defaults 
 });
 
 test.each(RETRO_AMOUNTS)('%s is bounded, participates in request identity, and independently enables spatial rendering', control => {
-  const base = { ...cameraSettings('scene-dawn'), grain: 0, bloom: 0 };
+  const base = { ...cameraSettings('scene-dawn'), ...NO_RETRO, grain: 0, bloom: 0 };
   expect(hasSpatialEffects(base)).toBe(false);
   const next = copyCameraSettings({ ...base, [control]: 0.5 });
   expect(hasSpatialEffects(next)).toBe(true);

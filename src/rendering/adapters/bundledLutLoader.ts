@@ -1,7 +1,7 @@
 import { readBundledLutBytes, digestLutBytes } from '../../platform/files/lutAssets';
 import { bundledLutManifest, bundledLutExpectation, bundledLutModules } from '../assets/bundledLuts';
-import { retainedLutManifest, retainedLutExpectation, retainedLutModules } from '../assets/retainedLuts';
-import { isRetainedLook } from '../../domain/filters/retainedLooks';
+import { retainedLutCatalogs } from '../assets/retainedLuts';
+import { retainedCatalog } from '../../domain/filters/retainedLooks';
 import { createLutAssetLoader, type LutAssetLoader, type LutSelection, type LoadedLut } from '../assets/lutLoader';
 import { parseLutManifest, type LutManifestExpectation } from '../assets/lutManifest';
 import { decodeLutWithSkia } from './decodeLut';
@@ -12,10 +12,15 @@ export type LoadedLutPipeline = Omit<LoadedLut, 'atlas'> & Readonly<{ pipeline: 
 /** RN JS runtime only. Instantiation does not read files, compile shaders or draw. */
 export function createBundledDraftLutLoader(): LutAssetLoader {
   const current = createRegisteredLoader(bundledLutManifest, bundledLutExpectation, bundledLutModules);
-  const retained = createRegisteredLoader(retainedLutManifest, retainedLutExpectation, retainedLutModules);
+  const retained = new Map(Object.entries(retainedLutCatalogs).map(([seed, catalog]) =>
+    [seed, createRegisteredLoader(catalog.manifest, catalog.expectation, catalog.modules)]));
   return {
-    load: selection => (isRetainedLook(selection.filterId, selection.lookVersion) ? retained : current).load(selection),
-    clearCache() { current.clearCache(); retained.clearCache(); },
+    load: selection => {
+      // Exact ID/version only: a superseded look resolves to the one catalog that still holds its bytes.
+      const seed = retainedCatalog(selection.filterId, selection.lookVersion);
+      return (seed === undefined ? current : retained.get(seed) ?? current).load(selection);
+    },
+    clearCache() { current.clearCache(); for (const loader of retained.values()) loader.clearCache(); },
   };
 }
 

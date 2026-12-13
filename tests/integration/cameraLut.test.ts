@@ -1,6 +1,7 @@
 import type { SkCanvas, SkImage } from '@shopify/react-native-skia';
 import { getCurrentThreadMarker } from 'react-native-vision-camera-worklets';
 import { cameraSettings } from '../../src/domain/filters/cameraSettings';
+import { NO_RETRO } from '../../src/domain/filters/retroControls';
 import { closePreviewLut, renderCameraLut, type PreviewLutCell, type PreviewLutRequest, type PreviewLutState } from '../../src/rendering/adapters/cameraLut';
 import { bindSpatialSource, createSpatialResources } from '../../src/rendering/adapters/spatialEffects';
 import { bindLutSource, createLutResources } from '../../src/rendering/adapters/lutResources';
@@ -35,7 +36,7 @@ function setup() {
   jest.requireMock<{ Skia: { Paint: jest.Mock } }>('@shopify/react-native-skia').Skia.Paint.mockReturnValue(paint);
   let state: PreviewLutState = { closed: false };
   let request: PreviewLutRequest | undefined = {
-    id: 1, key: 'selection-1', loading: false, grainSeed: 17, settings: { ...cameraSettings('time-summer', 0.8), grain: 0, bloom: 0 },
+    id: 1, key: 'selection-1', loading: false, grainSeed: 17, settings: { ...cameraSettings('time-summer', 0.8), ...NO_RETRO, grain: 0, bloom: 0 },
     assetKey: 'summer', planes: [new ArrayBuffer(1), new ArrayBuffer(1), new ArrayBuffer(1)],
   };
   const cell = { state: {

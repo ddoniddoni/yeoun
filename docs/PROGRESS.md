@@ -1,6 +1,20 @@
 # 개발 진행 기록
 
-## 현재 상태 — 2026-11-11 촬영 UI와 대표 필터 다듬기
+## 현재 상태 — 2026-12-14 필터 제작 엔진 확장(F1)과 질감 기본값 배정(F3)
+
+- 요청/준비: 사용자가 테스트 대신 필터·디자인 강화를 요청했고 F3·F1부터 시작하도록 승인했다. clean develop `9df7c5b`에서 `feature/filter-grade-engine`으로 진행했다. 진단 근거는 같은 예시 사진의 17종 비교판에서 플래시 필름·소프트 디카 외에는 원본과 구분이 어려웠다는 관찰이다.
+- F1 엔진: `FilterAuthoring.grade`(선택 항목)를 추가했다. 색상 압축(hueCompress), 색상별 밝기(hueLuma), 명암별 채도(lumaSaturation), vibrance, 밀도(density)다. 모든 항은 채도에 비례하거나 채도 마스크를 거치므로 무채색 축은 움직이지 않는다. 2026-10-30의 "전역 색 막 제거" 결정을 유지한다. grade가 없으면 기존 계산 경로를 그대로 탄다. 셰이더·런타임·패키지·권한 변경은 없고 LUT 제작식만 바뀐다.
+- 버전: `lut-authoring-0.1.0`을 유지했다. 근거는 직전 seed(`c8ea…6969`)를 새 코드로 다시 생성했을 때 18개 자산 경로(SHA-256 포함)가 기존 manifest와 전부 같았기 때문이다. lookVersion은 열거형 대신 `0.N.0-draft` 패턴으로 검사한다.
+- 색감: 플래시 필름0.6·소프트 디카0.3은 기기 피드백으로 맞춘 값이라 그대로 두고 나머지 15종을 한 단계씩 올렸다. 새 seed `56bbe40a76fd7c12ce88f2dad9544033386a25acc2cd9fa1f8a489185a7af284`. 기본 강도는 85~95%로 올렸다.
+- F3 질감: 여름방학 빛샘0.14·비네트0.1, 오래된 일기 먼지0.16·비네트0.12, 밤의 필름 할레이션0.15·번짐0.2·입자0.25, 엔딩 크레딧 비네트0.18, 맑은 얼굴 선명도0.25, 오늘의 식탁 선명도0.2, 맑은 여행 선명도0.15, 오후 네 시 할레이션0.05 등을 기본값으로 배정했다. 전체 값은 seed를 따른다.
+- 기존 색감 보존: retained 구조를 카탈로그 여러 개로 일반화했다(`RETAINED_CATALOGS`, `retainedLutCatalogs`). 첫 카탈로그 `c0f1…e8a6`의 3종과 직전 카탈로그 `c8ea…6969`의 15종을 정확한 ID/version으로만 불러온다. 레시피 fingerprint·촬영 기억·편집 snapshot은 자동 변환하지 않는다. 편집 복구 기준 fingerprint(`c0f1…`)는 그 카탈로그의 모든 룩이 현재 또는 retained 자산으로 남아 있어 유지했다.
+- 변경 파일: src/domain/filters/{types,retainedLooks,cameraSettings}, src/rendering/reference/authoring, src/rendering/assets/{lutManifest,bundledLuts,retainedLuts}, src/rendering/adapters/bundledLutLoader, src/storage/recipeCatalog, spec/filters.{schema,seed}.json, 새 LUT 디렉터리(PNG/.lut 각18, manifest), assets/filter-previews 15장+manifest, 테스트 소스 9개, 문서 6개.
+- 실제 명령과 결과: 직전 seed를 임시 경로에 `generate-luts --seed --out`으로 생성(exit0)하고 자산 경로 목록을 기존 manifest와 diff해 동일함을 확인. `node scripts/generate-luts.mjs` exit0(identity+17). `node scripts/render-filter-review.mjs`를 예시+사진7장/max-edge400으로 실행(exit0, 약2분 초과로 백그라운드 완료)하고 예시·풍경·인물·야간 비교판 4장을 직접 읽었다. 예시만 max-edge320으로 렌더 후 `export-filter-previews.mjs` exit0(18장, 240×320 확인).
+- 임시 수치 확인(Jest 아님): 새 seed 17종에 대해 무채색 축 중립·단조 증가·검정<0.05·흰색>0.95·따뜻한 표본의 R>G>B·출력 범위를 Node 스크립트로 계산했다. 개정 15종은 모두 만족했다. 소프트 디카는 기존대로 0.97 이상에서 평평하다(이번 변경 아님). 새 grade 테스트의 기대값 5개와 색상 단조성도 같은 방식으로 계산해 일치했다.
+- **NOT_RUN:** 기존 검사 보류 지시에 따라 lint/typecheck/Jest/seed·자산 검증 CLI/JS·native build를 실행하지 않았다. 추가·수정한 테스트 소스는 미실행이다. 기본 질감이 바뀌어 LUT 전용 경로를 가정하던 테스트 3곳에 `NO_RETRO`를 명시했지만 실행으로 확인하지 않았다. 기기 미리보기·저장 JPEG·강도0/50/100·성능·이전 레시피 복원·최종 사용자 색감 승인은 남아 있다. 데스크톱 CanvasKit 렌더는 native 증거가 아니다.
+- 다음: 기기에서 새 15종 확인과 색감 피드백, 그다음 F2(겹치는 필터 통합)와 D1(스와이프·햅틱).
+
+## 이전 기록 — 2026-11-11 촬영 UI와 대표 필터 다듬기
 
 - 요청/준비: 사용자가 디자인과 필터 모두 비슷하게 아쉽다고 답했다. clean develop `eac9da5aeb0724fbfbda712928ea33ca4256f47b`에서 최신 develop 준비 후 `feature/camera-look-polish`로 진행. 기존 크림·코랄/다크 테마와 큰 카메라를 유지했다. frontend-design/unslop/imagegen 지침을 사용했다.
 - UI: 필터 목록 확장/본문 자동 스크롤을 하단 Modal 선택창으로 교체했다. 기존 CameraPreview/key/세션/3:4 layout을 유지하고 카메라 위를 어둡게 덮지 않는다. 선택창/상세 조절의 탐색을 공유하고 밑줄 탭·96pt 사진 카드·13pt 이름·중성 강도 표시로 정리했다. 이전 일러스트는 현재 필터 표식으로 보존한다. 선택/즐겨찾기/오류/접근성 라벨과 현재 필터 자동 스크롤을 유지한다.

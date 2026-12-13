@@ -1,5 +1,5 @@
 {
-  "sourceSeedSha256": "c8ea7f44914526b054178910ff80954d4707e9b7e0a3f00f8df7f3d2c08c6969",
+  "sourceSeedSha256": "56bbe40a76fd7c12ce88f2dad9544033386a25acc2cd9fa1f8a489185a7af284",
   "spatialBackend": "grain-bloom-retro-0.5.0",
   "backend": "CanvasKit 0.40.0 software; NOT native/GPU/capture/JPEG verification",
   "strength": "default",
@@ -30,72 +30,72 @@
       "fixture": "reference",
       "id": "light-afternoon",
       "file": "light-afternoon.png",
-      "lookVersion": "0.2.0-draft",
-      "intensity": 0.8,
+      "lookVersion": "0.3.0-draft",
+      "intensity": 0.9,
       "renderedFile": "reference--light-afternoon.png"
     },
     {
       "fixture": "reference",
       "id": "light-milk",
       "file": "light-milk.png",
-      "lookVersion": "0.3.0-draft",
-      "intensity": 0.8,
+      "lookVersion": "0.4.0-draft",
+      "intensity": 0.9,
       "renderedFile": "reference--light-milk.png"
     },
     {
       "fixture": "reference",
       "id": "light-spring",
       "file": "light-spring.png",
-      "lookVersion": "0.3.0-draft",
-      "intensity": 0.8,
+      "lookVersion": "0.4.0-draft",
+      "intensity": 0.9,
       "renderedFile": "reference--light-spring.png"
     },
     {
       "fixture": "reference",
       "id": "time-summer",
       "file": "time-summer.png",
-      "lookVersion": "0.3.0-draft",
-      "intensity": 0.85,
+      "lookVersion": "0.4.0-draft",
+      "intensity": 0.9,
       "renderedFile": "reference--time-summer.png"
     },
     {
       "fixture": "reference",
       "id": "time-diary",
       "file": "time-diary.png",
-      "lookVersion": "0.2.0-draft",
-      "intensity": 0.85,
+      "lookVersion": "0.3.0-draft",
+      "intensity": 0.9,
       "renderedFile": "reference--time-diary.png"
     },
     {
       "fixture": "reference",
       "id": "time-night",
       "file": "time-night.png",
-      "lookVersion": "0.2.0-draft",
-      "intensity": 0.8,
+      "lookVersion": "0.3.0-draft",
+      "intensity": 0.9,
       "renderedFile": "reference--time-night.png"
     },
     {
       "fixture": "reference",
       "id": "scene-dawn",
       "file": "scene-dawn.png",
-      "lookVersion": "0.1.0-draft",
-      "intensity": 0.8,
+      "lookVersion": "0.2.0-draft",
+      "intensity": 0.85,
       "renderedFile": "reference--scene-dawn.png"
     },
     {
       "fixture": "reference",
       "id": "scene-rain",
       "file": "scene-rain.png",
-      "lookVersion": "0.2.0-draft",
-      "intensity": 0.85,
+      "lookVersion": "0.3.0-draft",
+      "intensity": 0.9,
       "renderedFile": "reference--scene-rain.png"
     },
     {
       "fixture": "reference",
       "id": "scene-ending",
       "file": "scene-ending.png",
-      "lookVersion": "0.2.0-draft",
-      "intensity": 0.75,
+      "lookVersion": "0.3.0-draft",
+      "intensity": 0.85,
       "renderedFile": "reference--scene-ending.png"
     },
     {
@@ -118,48 +118,48 @@
       "fixture": "reference",
       "id": "retro-rose",
       "file": "retro-rose.png",
-      "lookVersion": "0.3.0-draft",
-      "intensity": 0.9,
+      "lookVersion": "0.4.0-draft",
+      "intensity": 0.95,
       "renderedFile": "reference--retro-rose.png"
     },
     {
       "fixture": "reference",
       "id": "retro-travel",
       "file": "retro-travel.png",
-      "lookVersion": "0.4.0-draft",
-      "intensity": 0.85,
+      "lookVersion": "0.5.0-draft",
+      "intensity": 0.9,
       "renderedFile": "reference--retro-travel.png"
     },
     {
       "fixture": "reference",
       "id": "portrait-clear",
       "file": "portrait-clear.png",
-      "lookVersion": "0.3.0-draft",
-      "intensity": 0.75,
+      "lookVersion": "0.4.0-draft",
+      "intensity": 0.85,
       "renderedFile": "reference--portrait-clear.png"
     },
     {
       "fixture": "reference",
       "id": "portrait-peach",
       "file": "portrait-peach.png",
-      "lookVersion": "0.2.0-draft",
-      "intensity": 0.8,
+      "lookVersion": "0.3.0-draft",
+      "intensity": 0.9,
       "renderedFile": "reference--portrait-peach.png"
     },
     {
       "fixture": "reference",
       "id": "food-table",
       "file": "food-table.png",
-      "lookVersion": "0.2.0-draft",
-      "intensity": 0.8,
+      "lookVersion": "0.3.0-draft",
+      "intensity": 0.9,
       "renderedFile": "reference--food-table.png"
     },
     {
       "fixture": "reference",
       "id": "food-cafe",
       "file": "food-cafe.png",
-      "lookVersion": "0.3.0-draft",
-      "intensity": 0.85,
+      "lookVersion": "0.4.0-draft",
+      "intensity": 0.9,
       "renderedFile": "reference--food-cafe.png"
     }
   ],

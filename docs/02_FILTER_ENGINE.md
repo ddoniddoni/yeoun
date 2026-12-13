@@ -1,6 +1,20 @@
 # 02. 필터와 렌더링 계약
 
-## 2026-11-11 대표 3종 개정과 기존 색감 보존 (현재 계약)
+## 2026-12-14 grade 제작 항과 15종 개정 (현재 계약)
+
+seed hash `56bbe40a76fd7c12ce88f2dad9544033386a25acc2cd9fa1f8a489185a7af284`. `authoring.grade`는 선택 항목이며 §5의 6단계(hue band) 뒤, 전체 채도 단계에 합쳐 적용한다. 없거나 모든 값이 중립이면 기존 경로와 결과가 같다. 직전 seed를 다시 생성해 자산 SHA-256이 모두 같음을 확인했으므로 `lut-authoring-0.1.0`을 유지한다. renderer/spatial/Skia backend 버전도 그대로다.
+
+1. hue band 결과의 H/S/V에서 `mask=smoothstep(0.05,0.25,S)`와 각 항의 `w=1-smoothstep(0,halfWidthDeg,d)`를 구한다. 두 항 모두 같은 입력 H/S를 읽는다.
+2. `hueCompress`: `H' = H + mask * sum(w * amount * toward) / max(1,sum(w))`. `toward`는 중심까지의 부호 있는 최단 각도다. `amount`는 0~0.8로 제한해 이웃 색상이 뒤집히지 않는다.
+3. `hueLuma`: `V' = clamp01(V * (1 + mask * sum(w * gain) / max(1,sum(w))))`, `gain`은 -0.5~0.5.
+4. 채도: `Y`는 2~3단계 결과의 encoded 밝기다. `tonal = 1 + (shadows-1)*(1-smoothstep(0.1,0.5,Y)) + (highlights-1)*smoothstep(0.5,0.9,Y)`, `chroma = saturation * tonal * (1 + vibrance*(1-S))`, `RGB = clamp01(Y + (RGB-Y)*chroma)`.
+5. `density`: 4단계 결과의 HSV 채도 `S2`로 `RGB *= 1 - 0.4*density*S2`.
+
+모든 항이 채도에 비례하거나 mask를 거치므로 R=G=B 입력은 변하지 않는다. 전역 색 막을 쓰지 않는다는 2026-10-30 결정과 무채색 축 테스트 계약을 유지한다. 피부를 인식하지 않으며 같은 색의 사물에도 똑같이 작용한다.
+
+플래시 필름0.6/소프트 디카0.3은 유지하고 15종을 한 단계씩 올렸다. lookVersion은 `^0\.[1-9]\d?\.0-draft$` 패턴으로 검사한다. 보존 카탈로그는 `c0f1…e8a6`(3종)과 `c8ea…6969`(15종) 두 개이며 정확한 ID/version만 해당 manifest로 분기한다. 편집 복구 fingerprint는 `c0f1…` 기준을 유지한다. 테스트 소스 작성, 실행 **NOT_RUN**.
+
+## 2026-11-11 대표 3종 개정과 기존 색감 보존 (이전 계약)
 
 맑은 얼굴0.3/크림 라떼0.3/맑은 여행0.4 draft를 연결했다. seed hash `c8ea7f44914526b054178910ff80954d4707e9b7e0a3f00f8df7f3d2c08c6969`. 기본 강도75/85/85%, 모든 질감 기본값과 renderer/authoring/spatial 버전은 유지한다. 피부 계열 채도·명암, 카페의 밝고 어두운 면, 여행의 중간톤/파랑/초록을 조정했다. 전역 EV/tint는0이다. 상세 값은 seed, 관찰은 FILTER_COLOR_REVIEW를 따른다.
 

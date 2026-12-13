@@ -59,14 +59,14 @@
       "id": "light-afternoon",
       "collection": "light",
       "name": "오후 네 시",
-      "caption": "따뜻한 빛, 맑은 그림자",
-      "lookVersion": "0.2.0-draft",
+      "caption": "금빛 햇살, 맑은 그림자",
+      "lookVersion": "0.3.0-draft",
       "status": "design-draft",
       "lut": null,
       "authoring": {
         "colorSpace": "srgb-encoded",
         "exposureEv": 0,
-        "saturation": 0.98,
+        "saturation": 1.04,
         "toneCurve": [
           [
             0,
@@ -74,19 +74,19 @@
           ],
           [
             0.18,
-            0.175
+            0.165
           ],
           [
             0.4,
-            0.43
+            0.435
           ],
           [
             0.65,
-            0.7
+            0.72
           ],
           [
             0.85,
-            0.885
+            0.9
           ],
           [
             1,
@@ -108,64 +108,95 @@
             "centerDeg": 40,
             "halfWidthDeg": 30,
             "shiftDeg": -4,
-            "saturationMultiplier": 1.04
+            "saturationMultiplier": 1.14
           },
           {
             "centerDeg": 120,
             "halfWidthDeg": 45,
-            "shiftDeg": -6,
-            "saturationMultiplier": 0.86
+            "shiftDeg": -18,
+            "saturationMultiplier": 0.8
           },
           {
             "centerDeg": 220,
             "halfWidthDeg": 42,
-            "shiftDeg": -3,
-            "saturationMultiplier": 0.88
+            "shiftDeg": -6,
+            "saturationMultiplier": 0.74
           }
-        ]
+        ],
+        "grade": {
+          "hueCompress": [
+            {
+              "centerDeg": 44,
+              "halfWidthDeg": 55,
+              "amount": 0.42
+            }
+          ],
+          "hueLuma": [
+            {
+              "centerDeg": 44,
+              "halfWidthDeg": 40,
+              "gain": 0.08
+            },
+            {
+              "centerDeg": 220,
+              "halfWidthDeg": 45,
+              "gain": -0.06
+            }
+          ],
+          "vibrance": 0.2
+        }
       },
       "defaults": {
-        "intensity": 0.8,
+        "intensity": 0.9,
         "grain": 0.06,
-        "bloom": 0.05
+        "bloom": 0.1,
+        "vignette": 0,
+        "halation": 0.05,
+        "sharpness": 0,
+        "softness": 0,
+        "digitalNoise": 0,
+        "lightLeak": 0,
+        "dust": 0,
+        "dateStamp": false
       },
       "notes": [
         "흰 옷/접시의 노란 덮개를 제거. 황금색 피사체와 차분한 초록/파랑, 남아 있는 어둠으로 오후의 따뜻함을 만든다.",
-        "2026-10-30 사진 비교 개정: 전역 노출 상승 대신 중간톤 곡선으로 밝기를 조절하고 중성축/최상단 계조를 유지. 데스크톱 사진 검수이며 기기 촬영·저장 및 최종 사용자 색감 승인 대기."
+        "2026-10-30 사진 비교 개정: 전역 노출 상승 대신 중간톤 곡선으로 밝기를 조절하고 중성축/최상단 계조를 유지. 데스크톱 사진 검수이며 기기 촬영·저장 및 최종 사용자 색감 승인 대기.",
+        "2026-12-14 grade 개정: 중성축은 그대로 두고 색상 압축·색상별 밝기·명암별 채도·밀도로 룩을 구분. 데스크톱 렌더 관찰이며 기기 촬영·저장 및 최종 사용자 색감 승인 대기."
       ]
     },
     {
       "id": "light-milk",
       "collection": "light",
       "name": "우윳빛 아침",
-      "caption": "부드러운 아침빛, 깨끗한 흰색",
-      "lookVersion": "0.3.0-draft",
+      "caption": "우윳빛 아침빛, 가볍게 뜬 그림자",
+      "lookVersion": "0.4.0-draft",
       "status": "design-draft",
       "lut": null,
       "authoring": {
         "colorSpace": "srgb-encoded",
         "exposureEv": 0,
-        "saturation": 0.88,
+        "saturation": 0.84,
         "toneCurve": [
           [
             0,
-            0.025
+            0.045
           ],
           [
             0.18,
-            0.23
+            0.275
           ],
           [
             0.4,
-            0.49
+            0.545
           ],
           [
             0.65,
-            0.725
+            0.77
           ],
           [
             0.85,
-            0.895
+            0.92
           ],
           [
             1,
@@ -187,30 +218,49 @@
             "centerDeg": 28,
             "halfWidthDeg": 28,
             "shiftDeg": 0,
-            "saturationMultiplier": 1.07
+            "saturationMultiplier": 1.06
           },
           {
             "centerDeg": 115,
             "halfWidthDeg": 42,
-            "shiftDeg": -4,
-            "saturationMultiplier": 0.93
+            "shiftDeg": -6,
+            "saturationMultiplier": 0.86
           },
           {
             "centerDeg": 215,
             "halfWidthDeg": 38,
             "shiftDeg": -2,
-            "saturationMultiplier": 0.94
+            "saturationMultiplier": 0.88
           }
-        ]
+        ],
+        "grade": {
+          "hueLuma": [
+            {
+              "centerDeg": 28,
+              "halfWidthDeg": 32,
+              "gain": 0.07
+            },
+            {
+              "centerDeg": 110,
+              "halfWidthDeg": 45,
+              "gain": 0.06
+            }
+          ],
+          "lumaSaturation": {
+            "shadows": 0.75,
+            "highlights": 0.82
+          },
+          "vibrance": 0.15
+        }
       },
       "defaults": {
-        "intensity": 0.8,
+        "intensity": 0.9,
         "grain": 0,
-        "bloom": 0.025,
+        "bloom": 0.07,
         "vignette": 0,
         "halation": 0,
         "sharpness": 0,
-        "softness": 0,
+        "softness": 0.05,
         "digitalNoise": 0,
         "lightLeak": 0,
         "dust": 0,
@@ -218,7 +268,8 @@
       },
       "notes": [
         "창가 인물용 열린 중간톤과 낮은 채도. 하이라이트를 조기에 자르는 노출 상승 없이 부드러운 명암을 만든다.",
-        "2026-10-30 사진 비교 개정: 전역 노출 상승 대신 중간톤 곡선으로 밝기를 조절하고 중성축/최상단 계조를 유지. 데스크톱 사진 검수이며 기기 촬영·저장 및 최종 사용자 색감 승인 대기."
+        "2026-10-30 사진 비교 개정: 전역 노출 상승 대신 중간톤 곡선으로 밝기를 조절하고 중성축/최상단 계조를 유지. 데스크톱 사진 검수이며 기기 촬영·저장 및 최종 사용자 색감 승인 대기.",
+        "2026-12-14 grade 개정: 중성축은 그대로 두고 색상 압축·색상별 밝기·명암별 채도·밀도로 룩을 구분. 데스크톱 렌더 관찰이며 기기 촬영·저장 및 최종 사용자 색감 승인 대기."
       ]
     },
     {
@@ -226,37 +277,37 @@
       "collection": "light",
       "name": "봄의 공기",
       "caption": "꽃의 분홍, 싱그러운 연두",
-      "lookVersion": "0.3.0-draft",
+      "lookVersion": "0.4.0-draft",
       "status": "design-draft",
       "lut": null,
       "authoring": {
         "colorSpace": "srgb-encoded",
         "exposureEv": 0,
-        "saturation": 0.98,
+        "saturation": 1.0,
         "toneCurve": [
           [
             0,
-            0.012
+            0.02
           ],
           [
             0.18,
-            0.195
+            0.215
           ],
           [
             0.4,
-            0.445
+            0.475
           ],
           [
             0.65,
-            0.695
+            0.725
           ],
           [
             0.85,
-            0.88
+            0.9
           ],
           [
             1,
-            0.99
+            0.992
           ]
         ],
         "shadowTintRgb": [
@@ -273,33 +324,64 @@
           {
             "centerDeg": 350,
             "halfWidthDeg": 32,
-            "shiftDeg": -5,
-            "saturationMultiplier": 1.08
+            "shiftDeg": -6,
+            "saturationMultiplier": 1.18
           },
           {
             "centerDeg": 28,
             "halfWidthDeg": 23,
             "shiftDeg": -1,
-            "saturationMultiplier": 1.01
+            "saturationMultiplier": 1.0
           },
           {
             "centerDeg": 105,
             "halfWidthDeg": 40,
-            "shiftDeg": -9,
-            "saturationMultiplier": 0.91
+            "shiftDeg": -12,
+            "saturationMultiplier": 1.04
           },
           {
             "centerDeg": 210,
             "halfWidthDeg": 38,
-            "shiftDeg": -5,
-            "saturationMultiplier": 0.94
+            "shiftDeg": -4,
+            "saturationMultiplier": 0.86
           }
-        ]
+        ],
+        "grade": {
+          "hueCompress": [
+            {
+              "centerDeg": 338,
+              "halfWidthDeg": 42,
+              "amount": 0.4
+            },
+            {
+              "centerDeg": 92,
+              "halfWidthDeg": 48,
+              "amount": 0.45
+            }
+          ],
+          "hueLuma": [
+            {
+              "centerDeg": 92,
+              "halfWidthDeg": 48,
+              "gain": 0.12
+            },
+            {
+              "centerDeg": 338,
+              "halfWidthDeg": 38,
+              "gain": 0.06
+            }
+          ],
+          "lumaSaturation": {
+            "shadows": 0.9,
+            "highlights": 0.9
+          },
+          "vibrance": 0.3
+        }
       },
       "defaults": {
-        "intensity": 0.8,
+        "intensity": 0.9,
         "grain": 0,
-        "bloom": 0.03,
+        "bloom": 0.05,
         "vignette": 0,
         "halation": 0,
         "sharpness": 0,
@@ -311,21 +393,22 @@
       },
       "notes": [
         "Analog Paris 공식 예시의 꽃·도시 분홍과 초록 분리에서 착안한 독자 색감.",
-        "2026-10-30 사진 비교 개정: 전역 노출 상승 대신 중간톤 곡선으로 밝기를 조절하고 중성축/최상단 계조를 유지. 데스크톱 사진 검수이며 기기 촬영·저장 및 최종 사용자 색감 승인 대기."
+        "2026-10-30 사진 비교 개정: 전역 노출 상승 대신 중간톤 곡선으로 밝기를 조절하고 중성축/최상단 계조를 유지. 데스크톱 사진 검수이며 기기 촬영·저장 및 최종 사용자 색감 승인 대기.",
+        "2026-12-14 grade 개정: 중성축은 그대로 두고 색상 압축·색상별 밝기·명암별 채도·밀도로 룩을 구분. 데스크톱 렌더 관찰이며 기기 촬영·저장 및 최종 사용자 색감 승인 대기."
       ]
     },
     {
       "id": "time-summer",
       "collection": "time",
       "name": "여름방학",
-      "caption": "진한 햇살, 따뜻한 색과 가벼운 입자",
-      "lookVersion": "0.3.0-draft",
+      "caption": "청록 바다, 진한 햇살과 입자",
+      "lookVersion": "0.4.0-draft",
       "status": "design-draft",
       "lut": null,
       "authoring": {
         "colorSpace": "srgb-encoded",
         "exposureEv": 0,
-        "saturation": 1.12,
+        "saturation": 1.14,
         "toneCurve": [
           [
             0,
@@ -333,23 +416,23 @@
           ],
           [
             0.18,
-            0.13
+            0.115
           ],
           [
             0.4,
-            0.39
+            0.375
           ],
           [
             0.65,
-            0.68
+            0.7
           ],
           [
             0.85,
-            0.87
+            0.895
           ],
           [
             1,
-            0.98
+            0.985
           ]
         ],
         "shadowTintRgb": [
@@ -367,54 +450,85 @@
             "centerDeg": 55,
             "halfWidthDeg": 32,
             "shiftDeg": -3,
-            "saturationMultiplier": 1.06
+            "saturationMultiplier": 1.1
           },
           {
             "centerDeg": 28,
             "halfWidthDeg": 24,
             "shiftDeg": 2,
-            "saturationMultiplier": 1.02
+            "saturationMultiplier": 1.04
           },
           {
             "centerDeg": 120,
             "halfWidthDeg": 42,
-            "shiftDeg": -14,
-            "saturationMultiplier": 0.85
+            "shiftDeg": -16,
+            "saturationMultiplier": 0.9
           },
           {
             "centerDeg": 220,
             "halfWidthDeg": 45,
-            "shiftDeg": -14,
-            "saturationMultiplier": 1.1
+            "shiftDeg": -20,
+            "saturationMultiplier": 1.18
           }
-        ]
+        ],
+        "grade": {
+          "hueCompress": [
+            {
+              "centerDeg": 192,
+              "halfWidthDeg": 55,
+              "amount": 0.4
+            }
+          ],
+          "hueLuma": [
+            {
+              "centerDeg": 200,
+              "halfWidthDeg": 50,
+              "gain": -0.14
+            },
+            {
+              "centerDeg": 50,
+              "halfWidthDeg": 35,
+              "gain": 0.06
+            }
+          ],
+          "density": 0.4
+        }
       },
       "defaults": {
-        "intensity": 0.85,
-        "grain": 0.26,
-        "bloom": 0.025
+        "intensity": 0.9,
+        "grain": 0.3,
+        "bloom": 0.03,
+        "vignette": 0.1,
+        "halation": 0,
+        "sharpness": 0,
+        "softness": 0,
+        "digitalNoise": 0,
+        "lightLeak": 0.14,
+        "dust": 0,
+        "dateStamp": false
       },
       "notes": [
         "사용자 피드백: 맑은 여행·로즈 데이와 구분이 약함. 세 룩 중 가장 진한 명암·따뜻한 노랑/초록·청록 바다·입자로 여름 스냅을 구분한다.",
-        "전역 tint/EV는0 유지. 흰색에 노란 막을 씌우지 않는다. 기본85%; 이미 대비/채도가 강한 원본에서는 강도를 낮춘다."
+        "전역 tint/EV는0 유지. 흰색에 노란 막을 씌우지 않는다. 기본85%; 이미 대비/채도가 강한 원본에서는 강도를 낮춘다.",
+        "2026-12-14 grade 개정: 중성축은 그대로 두고 색상 압축·색상별 밝기·명암별 채도·밀도로 룩을 구분. 데스크톱 렌더 관찰이며 기기 촬영·저장 및 최종 사용자 색감 승인 대기."
       ]
     },
     {
       "id": "time-diary",
       "collection": "time",
       "name": "오래된 일기",
-      "caption": "바랜 초록, 담백한 종이색",
-      "lookVersion": "0.2.0-draft",
+      "caption": "바랜 인화지, 올리브빛 초록",
+      "lookVersion": "0.3.0-draft",
       "status": "design-draft",
       "lut": null,
       "authoring": {
         "colorSpace": "srgb-encoded",
         "exposureEv": 0,
-        "saturation": 0.86,
+        "saturation": 0.72,
         "toneCurve": [
           [
             0,
-            0.04
+            0.048
           ],
           [
             0.18,
@@ -422,19 +536,19 @@
           ],
           [
             0.4,
-            0.435
+            0.43
           ],
           [
             0.65,
-            0.655
+            0.65
           ],
           [
             0.85,
-            0.825
+            0.82
           ],
           [
             1,
-            0.96
+            0.955
           ]
         ],
         "shadowTintRgb": [
@@ -452,38 +566,52 @@
             "centerDeg": 30,
             "halfWidthDeg": 28,
             "shiftDeg": -1,
-            "saturationMultiplier": 1.08
+            "saturationMultiplier": 1.1
           },
           {
             "centerDeg": 110,
             "halfWidthDeg": 45,
-            "shiftDeg": -11,
-            "saturationMultiplier": 0.79
+            "shiftDeg": -18,
+            "saturationMultiplier": 0.62
           },
           {
             "centerDeg": 215,
             "halfWidthDeg": 45,
-            "shiftDeg": -6,
-            "saturationMultiplier": 0.85
+            "shiftDeg": -8,
+            "saturationMultiplier": 0.6
           }
-        ]
+        ],
+        "grade": {
+          "hueCompress": [
+            {
+              "centerDeg": 58,
+              "halfWidthDeg": 60,
+              "amount": 0.4
+            }
+          ],
+          "lumaSaturation": {
+            "shadows": 0.9,
+            "highlights": 0.65
+          }
+        }
       },
       "defaults": {
-        "intensity": 0.85,
-        "grain": 0.22,
+        "intensity": 0.9,
+        "grain": 0.3,
         "bloom": 0,
-        "vignette": 0.04,
+        "vignette": 0.12,
         "halation": 0,
         "sharpness": 0,
         "softness": 0,
         "digitalNoise": 0,
         "lightLeak": 0,
-        "dust": 0,
+        "dust": 0.16,
         "dateStamp": false
       },
       "notes": [
         "낡은 인화지처럼 낮은 명암과 탈색된 초록·파랑. 기존 플래시 필름의 깊은 명암과 구분한다.",
-        "전체 갈색/녹색 틴트 없이 회색 축 유지. 날짜 도장은 선택형이다."
+        "전체 갈색/녹색 틴트 없이 회색 축 유지. 날짜 도장은 선택형이다.",
+        "2026-12-14 grade 개정: 중성축은 그대로 두고 색상 압축·색상별 밝기·명암별 채도·밀도로 룩을 구분. 데스크톱 렌더 관찰이며 기기 촬영·저장 및 최종 사용자 색감 승인 대기."
       ]
     },
     {
@@ -491,37 +619,37 @@
       "collection": "time",
       "name": "밤의 필름",
       "caption": "호박빛 조명, 깊고 조용한 밤",
-      "lookVersion": "0.2.0-draft",
+      "lookVersion": "0.3.0-draft",
       "status": "design-draft",
       "lut": null,
       "authoring": {
         "colorSpace": "srgb-encoded",
         "exposureEv": -0.06,
-        "saturation": 0.95,
+        "saturation": 1.0,
         "toneCurve": [
           [
             0,
-            0.006
+            0.004
           ],
           [
             0.18,
-            0.145
+            0.115
           ],
           [
             0.4,
-            0.385
+            0.35
           ],
           [
             0.65,
-            0.68
+            0.685
           ],
           [
             0.85,
-            0.875
+            0.89
           ],
           [
             1,
-            0.98
+            0.985
           ]
         ],
         "shadowTintRgb": [
@@ -539,28 +667,55 @@
             "centerDeg": 45,
             "halfWidthDeg": 30,
             "shiftDeg": -7,
-            "saturationMultiplier": 1.12
+            "saturationMultiplier": 1.2
           },
           {
             "centerDeg": 0,
             "halfWidthDeg": 25,
-            "shiftDeg": 0,
-            "saturationMultiplier": 0.9
+            "shiftDeg": 4,
+            "saturationMultiplier": 0.96
           },
           {
             "centerDeg": 220,
             "halfWidthDeg": 45,
             "shiftDeg": -6,
-            "saturationMultiplier": 0.9
+            "saturationMultiplier": 0.86
           }
-        ]
+        ],
+        "grade": {
+          "hueCompress": [
+            {
+              "centerDeg": 38,
+              "halfWidthDeg": 48,
+              "amount": 0.5
+            },
+            {
+              "centerDeg": 228,
+              "halfWidthDeg": 55,
+              "amount": 0.4
+            }
+          ],
+          "hueLuma": [
+            {
+              "centerDeg": 38,
+              "halfWidthDeg": 35,
+              "gain": 0.06
+            },
+            {
+              "centerDeg": 228,
+              "halfWidthDeg": 50,
+              "gain": -0.12
+            }
+          ],
+          "density": 0.4
+        }
       },
       "defaults": {
-        "intensity": 0.8,
-        "grain": 0.12,
-        "bloom": 0.12,
-        "vignette": 0.08,
-        "halation": 0.03,
+        "intensity": 0.9,
+        "grain": 0.25,
+        "bloom": 0.2,
+        "vignette": 0.15,
+        "halation": 0.15,
         "sharpness": 0,
         "softness": 0,
         "digitalNoise": 0,
@@ -570,21 +725,22 @@
       },
       "notes": [
         "조명과 야간 거리용. 노랑 조명을 호박색으로 옮기고 포화된 빨강을 절제한다.",
-        "야간 원본 노이즈에 입자를 과하게 얹지 않는다. 저조도 복원·노이즈 제거 기능은 아니다."
+        "야간 원본 노이즈에 입자를 과하게 얹지 않는다. 저조도 복원·노이즈 제거 기능은 아니다.",
+        "2026-12-14 grade 개정: 중성축은 그대로 두고 색상 압축·색상별 밝기·명암별 채도·밀도로 룩을 구분. 데스크톱 렌더 관찰이며 기기 촬영·저장 및 최종 사용자 색감 승인 대기."
       ]
     },
     {
       "id": "scene-dawn",
       "collection": "scene",
       "name": "푸른 새벽",
-      "caption": "차분한 푸른빛과 깊은 명암",
-      "lookVersion": "0.1.0-draft",
+      "caption": "푸른 공기, 깊고 조용한 명암",
+      "lookVersion": "0.2.0-draft",
       "status": "design-draft",
       "lut": null,
       "authoring": {
         "colorSpace": "srgb-encoded",
         "exposureEv": -0.1,
-        "saturation": 0.85,
+        "saturation": 0.82,
         "toneCurve": [
           [
             0,
@@ -592,15 +748,15 @@
           ],
           [
             0.18,
-            0.13
+            0.115
           ],
           [
             0.4,
-            0.35
+            0.335
           ],
           [
             0.65,
-            0.64
+            0.635
           ],
           [
             0.85,
@@ -612,74 +768,103 @@
           ]
         ],
         "shadowTintRgb": [
-          -0.008,
-          0.001,
-          0.018
+          -0.016,
+          0.0,
+          0.03
         ],
         "highlightTintRgb": [
-          -0.003,
+          -0.006,
           0.001,
-          0.005
+          0.009
         ],
         "hueBands": [
           {
             "centerDeg": 30,
             "halfWidthDeg": 25,
             "shiftDeg": 0,
-            "saturationMultiplier": 0.94
+            "saturationMultiplier": 0.7
           },
           {
             "centerDeg": 220,
             "halfWidthDeg": 45,
             "shiftDeg": -3,
-            "saturationMultiplier": 0.96
+            "saturationMultiplier": 1.06
           },
           {
             "centerDeg": 120,
             "halfWidthDeg": 45,
-            "shiftDeg": 4,
-            "saturationMultiplier": 0.9
+            "shiftDeg": 10,
+            "saturationMultiplier": 0.72
           }
-        ]
+        ],
+        "grade": {
+          "hueCompress": [
+            {
+              "centerDeg": 214,
+              "halfWidthDeg": 70,
+              "amount": 0.5
+            }
+          ],
+          "hueLuma": [
+            {
+              "centerDeg": 214,
+              "halfWidthDeg": 60,
+              "gain": -0.08
+            }
+          ],
+          "lumaSaturation": {
+            "shadows": 0.85,
+            "highlights": 0.9
+          }
+        }
       },
       "defaults": {
-        "intensity": 0.8,
-        "grain": 0.08,
-        "bloom": 0.0
+        "intensity": 0.85,
+        "grain": 0.1,
+        "bloom": 0,
+        "vignette": 0.1,
+        "halation": 0,
+        "sharpness": 0,
+        "softness": 0,
+        "digitalNoise": 0,
+        "lightLeak": 0,
+        "dust": 0,
+        "dateStamp": false
       },
       "notes": [
         "검정의 디테일을 확인",
-        "어두움만으로 시네마틱을 표현하지 않음"
+        "어두움만으로 시네마틱을 표현하지 않음",
+        "2026-12-14 grade 개정: 중성축은 그대로 두고 색상 압축·색상별 밝기·명암별 채도·밀도로 룩을 구분. 데스크톱 렌더 관찰이며 기기 촬영·저장 및 최종 사용자 색감 승인 대기."
       ]
     },
     {
       "id": "scene-rain",
       "collection": "scene",
       "name": "비 온 뒤",
-      "caption": "차분한 초록과 비 갠 거리",
-      "lookVersion": "0.2.0-draft",
+      "caption": "젖은 청록, 또렷한 노란 포인트",
+      "lookVersion": "0.3.0-draft",
       "status": "design-draft",
       "lut": null,
       "authoring": {
         "colorSpace": "srgb-encoded",
         "exposureEv": -0.02,
-        "saturation": 0.9,
+        "saturation": 0.82,
         "toneCurve": [
           [
             0,
-            0.01
+            0.012
           ],
           [
             0.18,
-            0.165
+            0.145
           ],
           [
             0.4,
-            0.405
+            0.38
           ],
           [
             0.65,
-            0.65
+            0.64
           ],
           [
             0.85,
@@ -704,34 +889,56 @@
           {
             "centerDeg": 130,
             "halfWidthDeg": 45,
-            "shiftDeg": 8,
-            "saturationMultiplier": 0.83
+            "shiftDeg": 14,
+            "saturationMultiplier": 0.8
           },
           {
             "centerDeg": 215,
             "halfWidthDeg": 45,
-            "shiftDeg": -10,
-            "saturationMultiplier": 0.86
+            "shiftDeg": -12,
+            "saturationMultiplier": 0.84
           },
           {
             "centerDeg": 52,
             "halfWidthDeg": 24,
             "shiftDeg": -2,
-            "saturationMultiplier": 1.08
+            "saturationMultiplier": 1.4
           },
           {
             "centerDeg": 28,
             "halfWidthDeg": 22,
             "shiftDeg": 0,
-            "saturationMultiplier": 1.04
+            "saturationMultiplier": 1.0
           }
-        ]
+        ],
+        "grade": {
+          "hueCompress": [
+            {
+              "centerDeg": 172,
+              "halfWidthDeg": 60,
+              "amount": 0.45
+            }
+          ],
+          "hueLuma": [
+            {
+              "centerDeg": 54,
+              "halfWidthDeg": 26,
+              "gain": 0.1
+            },
+            {
+              "centerDeg": 172,
+              "halfWidthDeg": 55,
+              "gain": -0.08
+            }
+          ],
+          "density": 0.25
+        }
       },
       "defaults": {
-        "intensity": 0.85,
-        "grain": 0.05,
+        "intensity": 0.9,
+        "grain": 0.1,
         "bloom": 0,
-        "vignette": 0,
+        "vignette": 0.08,
         "halation": 0,
         "sharpness": 0,
         "softness": 0,
@@ -742,21 +949,22 @@
       },
       "notes": [
         "Analog Tokyo 공식 빗길 예시의 절제된 초록과 노란 포인트를 참고한다.",
-        "피부·콘크리트에 청록 덮개를 씌우지 않는다. 무채색 축을 유지한다."
+        "피부·콘크리트에 청록 덮개를 씌우지 않는다. 무채색 축을 유지한다.",
+        "2026-12-14 grade 개정: 중성축은 그대로 두고 색상 압축·색상별 밝기·명암별 채도·밀도로 룩을 구분. 데스크톱 렌더 관찰이며 기기 촬영·저장 및 최종 사용자 색감 승인 대기."
       ]
     },
     {
       "id": "scene-ending",
       "collection": "scene",
       "name": "엔딩 크레딧",
-      "caption": "깊은 명암, 따뜻한 도시의 색",
-      "lookVersion": "0.2.0-draft",
+      "caption": "청록과 주황, 영화 같은 명암",
+      "lookVersion": "0.3.0-draft",
       "status": "design-draft",
       "lut": null,
       "authoring": {
         "colorSpace": "srgb-encoded",
         "exposureEv": 0,
-        "saturation": 0.97,
+        "saturation": 1.0,
         "toneCurve": [
           [
             0,
@@ -764,11 +972,11 @@
           ],
           [
             0.18,
-            0.135
+            0.115
           ],
           [
             0.4,
-            0.385
+            0.365
           ],
           [
             0.65,
@@ -776,7 +984,7 @@
           ],
           [
             0.85,
-            0.89
+            0.9
           ],
           [
             1,
@@ -798,28 +1006,59 @@
             "centerDeg": 32,
             "halfWidthDeg": 27,
             "shiftDeg": -2,
-            "saturationMultiplier": 1.04
+            "saturationMultiplier": 1.1
           },
           {
             "centerDeg": 125,
             "halfWidthDeg": 43,
-            "shiftDeg": 8,
-            "saturationMultiplier": 0.8
+            "shiftDeg": 14,
+            "saturationMultiplier": 0.7
           },
           {
             "centerDeg": 215,
             "halfWidthDeg": 42,
-            "shiftDeg": -12,
-            "saturationMultiplier": 0.86
+            "shiftDeg": -14,
+            "saturationMultiplier": 0.9
           }
-        ]
+        ],
+        "grade": {
+          "hueCompress": [
+            {
+              "centerDeg": 28,
+              "halfWidthDeg": 45,
+              "amount": 0.5
+            },
+            {
+              "centerDeg": 190,
+              "halfWidthDeg": 70,
+              "amount": 0.55
+            }
+          ],
+          "hueLuma": [
+            {
+              "centerDeg": 28,
+              "halfWidthDeg": 35,
+              "gain": 0.06
+            },
+            {
+              "centerDeg": 190,
+              "halfWidthDeg": 60,
+              "gain": -0.1
+            }
+          ],
+          "lumaSaturation": {
+            "shadows": 0.85,
+            "highlights": 0.9
+          },
+          "density": 0.35
+        }
       },
       "defaults": {
-        "intensity": 0.75,
-        "grain": 0.06,
+        "intensity": 0.85,
+        "grain": 0.1,
         "bloom": 0.04,
-        "vignette": 0.06,
-        "halation": 0,
+        "vignette": 0.18,
+        "halation": 0.04,
         "sharpness": 0,
         "softness": 0,
         "digitalNoise": 0,
@@ -829,7 +1068,8 @@
       },
       "notes": [
         "여행·거리의 따뜻한 피사체와 절제한 초록/청록 배경을 분리한다.",
-        "밝기만 올리는 인물 룩과 달리 명암을 강조. 중성 영역과 흰옷에 전역 틴트를 더하지 않는다."
+        "밝기만 올리는 인물 룩과 달리 명암을 강조. 중성 영역과 흰옷에 전역 틴트를 더하지 않는다.",
+        "2026-12-14 grade 개정: 중성축은 그대로 두고 색상 압축·색상별 밝기·명암별 채도·밀도로 룩을 구분. 데스크톱 렌더 관찰이며 기기 촬영·저장 및 최종 사용자 색감 승인 대기."
       ]
     },
     {
@@ -1011,33 +1251,33 @@
       "collection": "retro",
       "name": "로즈 데이",
       "caption": "보송한 로즈빛, 부드러운 민트색",
-      "lookVersion": "0.3.0-draft",
+      "lookVersion": "0.4.0-draft",
       "status": "design-draft",
       "lut": null,
       "authoring": {
         "colorSpace": "srgb-encoded",
         "exposureEv": 0,
-        "saturation": 0.84,
+        "saturation": 0.82,
         "toneCurve": [
           [
             0,
-            0.035
+            0.045
           ],
           [
             0.18,
-            0.24
+            0.26
           ],
           [
             0.4,
-            0.5
+            0.525
           ],
           [
-            0.6,
-            0.72
+            0.65,
+            0.745
           ],
           [
-            0.82,
-            0.9
+            0.85,
+            0.905
           ],
           [
             1,
@@ -1058,8 +1298,8 @@
           {
             "centerDeg": 350,
             "halfWidthDeg": 30,
-            "shiftDeg": -12,
-            "saturationMultiplier": 1.02
+            "shiftDeg": -8,
+            "saturationMultiplier": 1.12
           },
           {
             "centerDeg": 28,
@@ -1070,24 +1310,55 @@
           {
             "centerDeg": 130,
             "halfWidthDeg": 48,
-            "shiftDeg": 18,
-            "saturationMultiplier": 0.62
+            "shiftDeg": 20,
+            "saturationMultiplier": 0.7
           },
           {
             "centerDeg": 215,
             "halfWidthDeg": 42,
-            "shiftDeg": -10,
-            "saturationMultiplier": 0.86
+            "shiftDeg": -12,
+            "saturationMultiplier": 0.8
           }
-        ]
+        ],
+        "grade": {
+          "hueCompress": [
+            {
+              "centerDeg": 346,
+              "halfWidthDeg": 48,
+              "amount": 0.5
+            },
+            {
+              "centerDeg": 162,
+              "halfWidthDeg": 55,
+              "amount": 0.5
+            }
+          ],
+          "hueLuma": [
+            {
+              "centerDeg": 162,
+              "halfWidthDeg": 50,
+              "gain": 0.08
+            },
+            {
+              "centerDeg": 346,
+              "halfWidthDeg": 40,
+              "gain": 0.05
+            }
+          ],
+          "lumaSaturation": {
+            "shadows": 0.85,
+            "highlights": 0.8
+          }
+        }
       },
       "defaults": {
-        "intensity": 0.9,
+        "intensity": 0.95,
         "grain": 0.02,
-        "bloom": 0.05,
+        "bloom": 0.12,
         "vignette": 0,
         "halation": 0,
         "sharpness": 0,
+        "softness": 0.14,
         "digitalNoise": 0,
         "lightLeak": 0,
         "dust": 0,
@@ -1095,45 +1366,46 @@
       },
       "notes": [
         "사용자 피드백으로 여름방학/맑은 여행과 분리. 낮은 명암과 채도의 파스텔, 주황의 로즈/복숭아 이동, 절제된 민트 초록으로 구분한다.",
-        "흰색과 검정은 중성으로 유지하며 전역 분홍 틴트를 추가하지 않는다. 원래 색이 있는 영역에만 hue band를 적용. 기본90%; 피부 인식/보정은 아니다."
+        "흰색과 검정은 중성으로 유지하며 전역 분홍 틴트를 추가하지 않는다. 원래 색이 있는 영역에만 hue band를 적용. 기본90%; 피부 인식/보정은 아니다.",
+        "2026-12-14 grade 개정: 중성축은 그대로 두고 색상 압축·색상별 밝기·명암별 채도·밀도로 룩을 구분. 데스크톱 렌더 관찰이며 기기 촬영·저장 및 최종 사용자 색감 승인 대기."
       ]
     },
     {
       "id": "retro-travel",
       "collection": "retro",
       "name": "맑은 여행",
-      "caption": "선명한 파랑, 맑고 깨끗한 여행색",
-      "lookVersion": "0.4.0-draft",
+      "caption": "깊은 파랑, 맑고 선명한 여행색",
+      "lookVersion": "0.5.0-draft",
       "status": "design-draft",
       "lut": null,
       "authoring": {
         "colorSpace": "srgb-encoded",
         "exposureEv": 0,
-        "saturation": 1.0,
+        "saturation": 1.06,
         "toneCurve": [
           [
             0,
-            0.006
+            0.004
           ],
           [
             0.18,
-            0.165
+            0.16
           ],
           [
             0.4,
-            0.425
+            0.43
           ],
           [
-            0.6,
-            0.66
+            0.65,
+            0.715
           ],
           [
-            0.82,
-            0.875
+            0.85,
+            0.905
           ],
           [
             1,
-            0.995
+            0.997
           ]
         ],
         "shadowTintRgb": [
@@ -1151,13 +1423,13 @@
             "centerDeg": 210,
             "halfWidthDeg": 40,
             "shiftDeg": 8,
-            "saturationMultiplier": 1.22
+            "saturationMultiplier": 1.3
           },
           {
             "centerDeg": 115,
             "halfWidthDeg": 38,
             "shiftDeg": 2,
-            "saturationMultiplier": 1.06
+            "saturationMultiplier": 1.14
           },
           {
             "centerDeg": 28,
@@ -1165,15 +1437,31 @@
             "shiftDeg": -2,
             "saturationMultiplier": 0.92
           }
-        ]
+        ],
+        "grade": {
+          "hueLuma": [
+            {
+              "centerDeg": 215,
+              "halfWidthDeg": 45,
+              "gain": -0.16
+            },
+            {
+              "centerDeg": 115,
+              "halfWidthDeg": 40,
+              "gain": 0.05
+            }
+          ],
+          "vibrance": 0.3
+        }
       },
       "defaults": {
-        "intensity": 0.85,
+        "intensity": 0.9,
         "grain": 0,
         "bloom": 0.015,
         "vignette": 0,
         "halation": 0,
-        "sharpness": 0,
+        "sharpness": 0.15,
+        "softness": 0,
         "digitalNoise": 0,
         "lightLeak": 0,
         "dust": 0,
@@ -1182,45 +1470,46 @@
       "notes": [
         "사용자 피드백으로 여름방학의 진한 빈티지/로즈의 파스텔과 분리. 하늘은 선명한 파랑, 초록은 원래 색에 가깝게 두고 맑은 중간톤을 살린다.",
         "입자0·번짐.015로 깨끗한 윤곽. 전역 tint/EV0과 중성 흰색 유지. 기본85%.",
-        "2026-11-11: 중간톤의 과한 밝기 상승을 줄여 원경/그림자 깊이를 회복하고 파랑과 초록을 분리. 피부 계열은 채도를 절제한다. 기본 강도와 질감 유지."
+        "2026-11-11: 중간톤의 과한 밝기 상승을 줄여 원경/그림자 깊이를 회복하고 파랑과 초록을 분리. 피부 계열은 채도를 절제한다. 기본 강도와 질감 유지.",
+        "2026-12-14 grade 개정: 중성축은 그대로 두고 색상 압축·색상별 밝기·명암별 채도·밀도로 룩을 구분. 데스크톱 렌더 관찰이며 기기 촬영·저장 및 최종 사용자 색감 승인 대기."
       ]
     },
     {
       "id": "portrait-clear",
       "collection": "portrait",
       "name": "맑은 얼굴",
-      "caption": "맑은 피부 톤, 또렷한 눈빛",
-      "lookVersion": "0.3.0-draft",
+      "caption": "맑은 피부 톤, 또렷한 윤곽",
+      "lookVersion": "0.4.0-draft",
       "status": "design-draft",
       "lut": null,
       "authoring": {
         "colorSpace": "srgb-encoded",
         "exposureEv": 0,
-        "saturation": 0.98,
+        "saturation": 0.96,
         "toneCurve": [
           [
             0,
-            0.008
+            0.006
           ],
           [
             0.18,
-            0.185
+            0.17
           ],
           [
             0.4,
-            0.46
+            0.455
           ],
           [
             0.65,
-            0.715
+            0.735
           ],
           [
             0.85,
-            0.895
+            0.91
           ],
           [
             1,
-            0.995
+            0.996
           ]
         ],
         "shadowTintRgb": [
@@ -1237,8 +1526,8 @@
           {
             "centerDeg": 30,
             "halfWidthDeg": 30,
-            "shiftDeg": -5,
-            "saturationMultiplier": 0.88
+            "shiftDeg": -6,
+            "saturationMultiplier": 0.86
           },
           {
             "centerDeg": 0,
@@ -1250,23 +1539,39 @@
             "centerDeg": 115,
             "halfWidthDeg": 40,
             "shiftDeg": -2,
-            "saturationMultiplier": 0.88
+            "saturationMultiplier": 0.84
           },
           {
             "centerDeg": 220,
             "halfWidthDeg": 40,
-            "shiftDeg": 0,
-            "saturationMultiplier": 0.94
+            "shiftDeg": 2,
+            "saturationMultiplier": 1.0
           }
-        ]
+        ],
+        "grade": {
+          "hueLuma": [
+            {
+              "centerDeg": 26,
+              "halfWidthDeg": 30,
+              "gain": 0.09
+            },
+            {
+              "centerDeg": 220,
+              "halfWidthDeg": 45,
+              "gain": -0.1
+            }
+          ],
+          "vibrance": 0.1,
+          "density": 0.15
+        }
       },
       "defaults": {
-        "intensity": 0.75,
+        "intensity": 0.85,
         "grain": 0,
         "bloom": 0,
         "vignette": 0,
         "halation": 0,
-        "sharpness": 0,
+        "sharpness": 0.25,
         "softness": 0,
         "digitalNoise": 0,
         "lightLeak": 0,
@@ -1276,15 +1581,16 @@
       "notes": [
         "SODA 공식 인물/일상 예시의 정돈된 밝기와 편안한 색을 참고한 독자 LUT.",
         "2026-10-30 사진 비교 개정: 전역 노출 상승 대신 중간톤 곡선으로 밝기를 조절하고 중성축/최상단 계조를 유지. 데스크톱 사진 검수이며 기기 촬영·저장 및 최종 사용자 색감 승인 대기.",
-        "2026-11-11: 중간톤은 맑게, 피부 계열의 노랑/주황 채도는 절제하고 약한 붉은 방향 이동. 중성축/하이라이트/피부 질감을 유지하는 LUT이며 얼굴 인식·미백 기능이 아니다."
+        "2026-11-11: 중간톤은 맑게, 피부 계열의 노랑/주황 채도는 절제하고 약한 붉은 방향 이동. 중성축/하이라이트/피부 질감을 유지하는 LUT이며 얼굴 인식·미백 기능이 아니다.",
+        "2026-12-14 grade 개정: 중성축은 그대로 두고 색상 압축·색상별 밝기·명암별 채도·밀도로 룩을 구분. 데스크톱 렌더 관찰이며 기기 촬영·저장 및 최종 사용자 색감 승인 대기."
       ]
     },
     {
       "id": "portrait-peach",
       "collection": "portrait",
       "name": "피치 스킨",
-      "caption": "은은한 복숭아빛, 부드러운 인물",
-      "lookVersion": "0.2.0-draft",
+      "caption": "은은한 복숭아빛, 차분한 배경",
+      "lookVersion": "0.3.0-draft",
       "status": "design-draft",
       "lut": null,
       "authoring": {
@@ -1294,27 +1600,27 @@
         "toneCurve": [
           [
             0,
-            0.018
+            0.03
           ],
           [
             0.18,
-            0.205
+            0.225
           ],
           [
             0.4,
-            0.45
+            0.48
           ],
           [
             0.65,
-            0.7
+            0.725
           ],
           [
             0.85,
-            0.88
+            0.895
           ],
           [
             1,
-            0.99
+            0.992
           ]
         ],
         "shadowTintRgb": [
@@ -1329,39 +1635,59 @@
         ],
         "hueBands": [
           {
-            "centerDeg": 28,
-            "halfWidthDeg": 25,
-            "shiftDeg": -6,
-            "saturationMultiplier": 1.04
+            "centerDeg": 22,
+            "halfWidthDeg": 28,
+            "shiftDeg": -4,
+            "saturationMultiplier": 1.1
           },
           {
             "centerDeg": 355,
             "halfWidthDeg": 22,
             "shiftDeg": 0,
-            "saturationMultiplier": 0.92
+            "saturationMultiplier": 0.96
           },
           {
             "centerDeg": 115,
             "halfWidthDeg": 42,
-            "shiftDeg": -5,
-            "saturationMultiplier": 0.82
+            "shiftDeg": -6,
+            "saturationMultiplier": 0.6
           },
           {
             "centerDeg": 220,
             "halfWidthDeg": 42,
             "shiftDeg": -3,
-            "saturationMultiplier": 0.82
+            "saturationMultiplier": 0.58
           }
-        ]
+        ],
+        "grade": {
+          "hueCompress": [
+            {
+              "centerDeg": 18,
+              "halfWidthDeg": 42,
+              "amount": 0.5
+            }
+          ],
+          "hueLuma": [
+            {
+              "centerDeg": 18,
+              "halfWidthDeg": 35,
+              "gain": 0.08
+            }
+          ],
+          "lumaSaturation": {
+            "shadows": 0.85,
+            "highlights": 0.9
+          }
+        }
       },
       "defaults": {
-        "intensity": 0.8,
+        "intensity": 0.9,
         "grain": 0,
-        "bloom": 0.025,
+        "bloom": 0.06,
         "vignette": 0,
         "halation": 0,
         "sharpness": 0,
-        "softness": 0.06,
+        "softness": 0.1,
         "digitalNoise": 0,
         "lightLeak": 0,
         "dust": 0,
@@ -1369,7 +1695,8 @@
       },
       "notes": [
         "주황 계열을 살짝 붉은 복숭아색으로 이동하고 주변 초록/파랑의 채도를 낮춘다.",
-        "2026-10-30 사진 비교 개정: 전역 노출 상승 대신 중간톤 곡선으로 밝기를 조절하고 중성축/최상단 계조를 유지. 데스크톱 사진 검수이며 기기 촬영·저장 및 최종 사용자 색감 승인 대기."
+        "2026-10-30 사진 비교 개정: 전역 노출 상승 대신 중간톤 곡선으로 밝기를 조절하고 중성축/최상단 계조를 유지. 데스크톱 사진 검수이며 기기 촬영·저장 및 최종 사용자 색감 승인 대기.",
+        "2026-12-14 grade 개정: 중성축은 그대로 두고 색상 압축·색상별 밝기·명암별 채도·밀도로 룩을 구분. 데스크톱 렌더 관찰이며 기기 촬영·저장 및 최종 사용자 색감 승인 대기."
       ]
     },
     {
@@ -1377,13 +1704,13 @@
       "collection": "food",
       "name": "오늘의 식탁",
       "caption": "맛있는 빨강, 신선한 초록",
-      "lookVersion": "0.2.0-draft",
+      "lookVersion": "0.3.0-draft",
       "status": "design-draft",
       "lut": null,
       "authoring": {
         "colorSpace": "srgb-encoded",
         "exposureEv": 0,
-        "saturation": 1.04,
+        "saturation": 1.1,
         "toneCurve": [
           [
             0,
@@ -1391,23 +1718,23 @@
           ],
           [
             0.18,
-            0.16
+            0.145
           ],
           [
             0.4,
-            0.42
+            0.415
           ],
           [
             0.65,
-            0.69
+            0.72
           ],
           [
             0.85,
-            0.88
+            0.905
           ],
           [
             1,
-            0.995
+            0.996
           ]
         ],
         "shadowTintRgb": [
@@ -1425,35 +1752,51 @@
             "centerDeg": 8,
             "halfWidthDeg": 28,
             "shiftDeg": 0,
-            "saturationMultiplier": 1.08
+            "saturationMultiplier": 1.12
           },
           {
             "centerDeg": 35,
             "halfWidthDeg": 24,
             "shiftDeg": 1,
-            "saturationMultiplier": 1.05
+            "saturationMultiplier": 1.08
           },
           {
             "centerDeg": 105,
             "halfWidthDeg": 38,
-            "shiftDeg": -6,
-            "saturationMultiplier": 1.06
+            "shiftDeg": -8,
+            "saturationMultiplier": 1.12
           },
           {
             "centerDeg": 215,
             "halfWidthDeg": 40,
             "shiftDeg": -2,
-            "saturationMultiplier": 0.9
+            "saturationMultiplier": 0.82
           }
-        ]
+        ],
+        "grade": {
+          "hueLuma": [
+            {
+              "centerDeg": 100,
+              "halfWidthDeg": 40,
+              "gain": 0.08
+            },
+            {
+              "centerDeg": 40,
+              "halfWidthDeg": 28,
+              "gain": 0.05
+            }
+          ],
+          "vibrance": 0.35,
+          "density": 0.3
+        }
       },
       "defaults": {
-        "intensity": 0.8,
+        "intensity": 0.9,
         "grain": 0,
         "bloom": 0,
         "vignette": 0,
         "halation": 0,
-        "sharpness": 0,
+        "sharpness": 0.2,
         "softness": 0,
         "digitalNoise": 0,
         "lightLeak": 0,
@@ -1462,25 +1805,26 @@
       },
       "notes": [
         "Foodie의 음식별 색감 방향을 참고한 식탁용. 토마토·소스와 잎채소의 색을 선택적으로 살린다.",
-        "2026-10-30 사진 비교 개정: 전역 노출 상승 대신 중간톤 곡선으로 밝기를 조절하고 중성축/최상단 계조를 유지. 데스크톱 사진 검수이며 기기 촬영·저장 및 최종 사용자 색감 승인 대기."
+        "2026-10-30 사진 비교 개정: 전역 노출 상승 대신 중간톤 곡선으로 밝기를 조절하고 중성축/최상단 계조를 유지. 데스크톱 사진 검수이며 기기 촬영·저장 및 최종 사용자 색감 승인 대기.",
+        "2026-12-14 grade 개정: 중성축은 그대로 두고 색상 압축·색상별 밝기·명암별 채도·밀도로 룩을 구분. 데스크톱 렌더 관찰이며 기기 촬영·저장 및 최종 사용자 색감 승인 대기."
       ]
     },
     {
       "id": "food-cafe",
       "collection": "food",
       "name": "크림 라떼",
-      "caption": "크림빛 디저트, 포근한 카페",
-      "lookVersion": "0.3.0-draft",
+      "caption": "진한 커피색, 포근한 카페",
+      "lookVersion": "0.4.0-draft",
       "status": "design-draft",
       "lut": null,
       "authoring": {
         "colorSpace": "srgb-encoded",
         "exposureEv": 0,
-        "saturation": 0.94,
+        "saturation": 0.96,
         "toneCurve": [
           [
             0,
-            0.016
+            0.03
           ],
           [
             0.18,
@@ -1488,19 +1832,19 @@
           ],
           [
             0.4,
-            0.405
+            0.4
           ],
           [
             0.65,
-            0.68
+            0.69
           ],
           [
             0.85,
-            0.875
+            0.88
           ],
           [
             1,
-            0.99
+            0.985
           ]
         ],
         "shadowTintRgb": [
@@ -1518,33 +1862,47 @@
             "centerDeg": 36,
             "halfWidthDeg": 30,
             "shiftDeg": -3,
-            "saturationMultiplier": 1.12
+            "saturationMultiplier": 1.16
           },
           {
             "centerDeg": 350,
             "halfWidthDeg": 26,
             "shiftDeg": 0,
-            "saturationMultiplier": 1.04
+            "saturationMultiplier": 1.0
           },
           {
             "centerDeg": 112,
             "halfWidthDeg": 45,
-            "shiftDeg": -7,
-            "saturationMultiplier": 0.78
+            "shiftDeg": -10,
+            "saturationMultiplier": 0.5
           },
           {
             "centerDeg": 218,
             "halfWidthDeg": 42,
             "shiftDeg": -3,
-            "saturationMultiplier": 0.7
+            "saturationMultiplier": 0.42
           }
-        ]
+        ],
+        "grade": {
+          "hueCompress": [
+            {
+              "centerDeg": 32,
+              "halfWidthDeg": 50,
+              "amount": 0.5
+            }
+          ],
+          "lumaSaturation": {
+            "shadows": 0.8,
+            "highlights": 0.95
+          },
+          "density": 0.35
+        }
       },
       "defaults": {
-        "intensity": 0.85,
-        "grain": 0,
+        "intensity": 0.9,
+        "grain": 0.05,
         "bloom": 0,
-        "vignette": 0,
+        "vignette": 0.1,
         "halation": 0,
         "sharpness": 0,
         "softness": 0,
@@ -1556,7 +1914,8 @@
       "notes": [
         "빵/커피의 갈색과 황금색은 남기고 파랑/초록은 더 절제한다. 밝고 선명한 오늘의 식탁과 구분되는 차분한 명암. 흐림 없이 음식 질감을 유지한다.",
         "2026-10-30 사진 비교 개정: 전역 노출 상승 대신 중간톤 곡선으로 밝기를 조절하고 중성축/최상단 계조를 유지. 데스크톱 사진 검수이며 기기 촬영·저장 및 최종 사용자 색감 승인 대기.",
-        "2026-11-11: 커피의 낮은 중간톤은 깊게, 흰 잔과 디저트의 밝은 면은 깨끗하게 분리. 파랑/초록의 과도한 탈색을 덜어 회색 막 느낌을 줄인다. 흐림·추가 노이즈 없음."
+        "2026-11-11: 커피의 낮은 중간톤은 깊게, 흰 잔과 디저트의 밝은 면은 깨끗하게 분리. 파랑/초록의 과도한 탈색을 덜어 회색 막 느낌을 줄인다. 흐림·추가 노이즈 없음.",
+        "2026-12-14 grade 개정: 중성축은 그대로 두고 색상 압축·색상별 밝기·명암별 채도·밀도로 룩을 구분. 데스크톱 렌더 관찰이며 기기 촬영·저장 및 최종 사용자 색감 승인 대기."
       ]
     }
   ]

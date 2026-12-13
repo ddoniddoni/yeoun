@@ -123,6 +123,7 @@ Development Build는 네이티브 라이브러리를 포함하는 앱 빌드를 
 | 화면 전환 | @react-navigation/native, @react-navigation/native-stack, react-native-screens | 새 프로젝트 기본 후보. 기존 navigation 우선 |
 | 슬라이더 | @react-native-community/slider | 검증된 기본 접근성 조작 |
 | 제스처 | react-native-gesture-handler | 기본 컴포넌트로 해결되지 않는 경우에만 |
+| 햅틱 | expo-haptics | 2026-12-14 사용자 승인. 필터 변경·초점·셔터의 촉각 피드백. Android `VIBRATE` 일반 권한 |
 | 테스트 | jest, jest-expo, @types/jest, @testing-library/react-native | Expo/RN 버전 호환 확인 |
 | 검사 | eslint, eslint-config-expo, ajv, ajv-formats | lint와 JSON Schema 검사 |
 | LUT 제작 | pngjs, @types/pngjs | 개발 도구 전용 PNG 생성 |
@@ -459,7 +460,7 @@ recipes/favorite_filters/app_settings는 현재 yeoun.db schema3에 구현돼 �
 
 선택한 Expo MediaLibrary 버전에 맞게 최신 API 또는 명시적인 legacy import 중 하나를 사용한다. 최신 문서의 `Asset.create()`와 오래된 `saveToLibraryAsync` 코드를 섞지 않는다. ImagePicker의 기본 설정이 추가 권한을 선언하는지 실제 Info.plist와 AndroidManifest를 검사한다.
 
-사진 전용 MVP에 마이크나 위치 권한을 넣지 않는다. export 메타데이터는 allowlist 방식으로 만든다. GPS, 사용자 고유 ID, MakerNote와 알 수 없는 EXIF를 원본에서 그대로 복사하지 않는다. 필터 없는 원본 저장도 재인코딩된 unfiltered 이미지이며 RAW 또는 bit-identical 원본을 뜻하지 않는다.
+사진 전용 MVP에 마이크나 위치 권한을 넣지 않는다. Android `VIBRATE`는 햅틱 전용 일반 권한이며 사용자 동의 창이 없다. 햅틱은 `src/platform/haptics.ts`만 호출하고 실패해도 촬영 흐름을 막지 않는다. export 메타데이터는 allowlist 방식으로 만든다. GPS, 사용자 고유 ID, MakerNote와 알 수 없는 EXIF를 원본에서 그대로 복사하지 않는다. 필터 없는 원본 저장도 재인코딩된 unfiltered 이미지이며 RAW 또는 bit-identical 원본을 뜻하지 않는다.
 
 유지할 기본 정보는 픽셀 크기, 필요한 색 프로파일, 정규화된 방향이며 촬영 시각은 지원 경로에서 실제 값을 보존한다. metadata를 보존하지 못한 부분은 기록하고 구현되지 않은 보존을 주장하지 않는다.
 

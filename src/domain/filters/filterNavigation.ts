@@ -1,4 +1,4 @@
-import { CAMERA_FILTERS, type CameraFilterId } from './cameraSettings';
+import { SELECTABLE_FILTERS, type CameraFilterId } from './cameraSettings';
 
 export type SwipeDirection = 'next' | 'previous';
 
@@ -15,9 +15,12 @@ export function swipeDirection(dx: number, dy: number, vx: number): SwipeDirecti
   return dx < 0 ? 'next' : 'previous';
 }
 
-/** Same order as the quick strip. The list does not wrap: the ends return undefined. */
+/**
+ * Same order as the quick strip. The list does not wrap: the ends return undefined.
+ * A retired look sits after the last one, as it does in the strip, so only 'previous' leaves it.
+ */
 export function adjacentFilterId(current: CameraFilterId, direction: SwipeDirection): CameraFilterId | undefined {
-  const index = CAMERA_FILTERS.findIndex(filter => filter.id === current);
-  if (index < 0) return undefined;
-  return CAMERA_FILTERS[index + (direction === 'next' ? 1 : -1)]?.id;
+  const found = SELECTABLE_FILTERS.findIndex(filter => filter.id === current);
+  const index = found < 0 ? SELECTABLE_FILTERS.length : found;
+  return SELECTABLE_FILTERS[index + (direction === 'next' ? 1 : -1)]?.id;
 }

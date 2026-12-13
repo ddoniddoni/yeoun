@@ -9,13 +9,16 @@ import { useCameraLut } from './useCameraLut';
 import type { ExposureReading, FocusFrame, UnitPoint } from '../../domain/capture/metering';
 import { MeteringSession, type MeteringState } from '../../domain/capture/meteringSession';
 import { createMeteringPort } from './meteringAdapter';
+import { ZoomDriver, zoomRange, type ZoomState } from '../../domain/capture/zoom';
 const PREVIEW_SIZE = { width: 1280, height: 960 };
 export type CameraPreviewHandle = {
   focus(point: UnitPoint): Promise<void>; expose(value: number): Promise<void>;
   reconnectMetering(): Promise<void>; captureExposure(): ExposureReading | undefined;
+  /** Requests a zoom factor; the applied state comes back through onZoom. */
+  zoom(value: number): void;
 };
-export function CameraPreview({ ref, device, photoOutput, active, controlsEnabled, settings, grainSeed, filterRequestKey, onFilterStatus, onReady, onStopped, onRunningChange, onError, onInfo, onMetering }: {
-  ref?: Ref<CameraPreviewHandle>; controlsEnabled: boolean; onMetering(state: MeteringState): void;
+export function CameraPreview({ ref, device, photoOutput, active, controlsEnabled, settings, grainSeed, filterRequestKey, onFilterStatus, onReady, onStopped, onRunningChange, onError, onInfo, onMetering, onZoom }: {
+  ref?: Ref<CameraPreviewHandle>; controlsEnabled: boolean; onMetering(state: MeteringState): void; onZoom(state: ZoomState): void;
   device: CameraDevice; photoOutput: CameraPhotoOutput; active: boolean; settings: CameraSettings; grainSeed: number;
   onFilterStatus(status: FilterStatus): void;
   filterRequestKey: string;
@@ -33,20 +36,29 @@ export function CameraPreview({ ref, device, photoOutput, active, controlsEnable
     if (Platform.OS !== 'ios' && Platform.OS !== 'android') throw new Error('Unsupported camera platform');
     return createMeteringPort(camera.current?.controller, device.id, () => geometry.getBlocking(), Platform.OS);
   }), [device.id, geometry, metering]);
+  // One driver per lens: a camera flip starts again at 1×, a session restart keeps the chosen zoom.
+  const zoom = useMemo(() => new ZoomDriver(device.id, onZoom), [device.id, onZoom]);
+  const startZoom = useCallback(() => {
+    const controller = camera.current?.controller;
+    const range = controller?.device.id === device.id ? zoomRange(controller.minZoom, controller.maxZoom) : undefined;
+    if (!controller || !range) { zoom.disconnect(); return; }
+    zoom.connect({ range, set: value => controller.setZoom(value) });
+  }, [device.id, zoom]);
   useImperativeHandle(ref, () => ({
+    zoom: value => { if (active && controlsEnabled) zoom.request(value); },
     focus: point => active && controlsEnabled ? metering.focus(point) : Promise.resolve(),
     expose: value => active && controlsEnabled ? metering.expose(value) : Promise.resolve(),
     reconnectMetering: () => active && controlsEnabled ? startMetering() : Promise.resolve(),
     captureExposure: () => active && controlsEnabled ? metering.captureExposure() : undefined,
-  }), [active, controlsEnabled, metering, startMetering]);
+  }), [active, controlsEnabled, metering, startMetering, zoom]);
   const lut = useCameraLut(settings, grainSeed, filterRequestKey, onFilterStatus);
   const reported = useMemo(() => createSynchronizable<number | undefined>(undefined), []);
   const reportStopped = useCallback(() => {
     frameEpoch.setBlocking(frameEpoch.getBlocking() + 1);
     reported.setBlocking(undefined);
-    geometry.setBlocking(undefined); metering.stop(live.current);
+    geometry.setBlocking(undefined); metering.stop(live.current); zoom.disconnect();
     onStopped();
-  }, [reported, onStopped, geometry, metering, frameEpoch]);
+  }, [reported, onStopped, geometry, metering, frameEpoch, zoom]);
   const reportSessionStopped = useCallback(() => {
     reportStopped(); onRunningChange(false);
   }, [reportStopped, onRunningChange]);
@@ -76,17 +88,18 @@ export function CameraPreview({ ref, device, photoOutput, active, controlsEnable
     }
     onReady();
     void startMetering();
+    startZoom();
     onInfo(info);
     if (__DEV__) console.info(`[camera-preview] ${device.position}: ${info}`);
-  }, [device.position, deviceId, configuredDevice, reported, onInfo, onReady, startMetering, frameEpoch]);
+  }, [device.position, deviceId, configuredDevice, reported, onInfo, onReady, startMetering, startZoom, frameEpoch]);
   useLayoutEffect(() => {
     live.current = active;
-    if (!active) { reported.setBlocking(undefined); geometry.setBlocking(undefined); metering.stop(); }
+    if (!active) { reported.setBlocking(undefined); geometry.setBlocking(undefined); metering.stop(); zoom.disconnect(); }
     return () => {
       live.current = false; frameEpoch.setBlocking(frameEpoch.getBlocking() + 1);
-      reported.setBlocking(undefined); metering.stop(false);
+      reported.setBlocking(undefined); metering.stop(false); zoom.disconnect();
     };
-  }, [active, reported, geometry, metering, frameEpoch]);
+  }, [active, reported, geometry, metering, frameEpoch, zoom]);
   const outputs = useMemo(() => [photoOutput], [photoOutput]);
   const constraints = useMemo<Constraint[]>(() => [
     { photoHDR: false }, { videoDynamicRange: { bitDepth: 'sdr-8-bit', colorSpace: 'srgb', colorRange: 'full' } },

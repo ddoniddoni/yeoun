@@ -1,6 +1,19 @@
 # 개발 진행 기록
 
-## 현재 상태 — 2026-12-14 햅틱 피드백
+## 현재 상태 — 2026-12-14 필터 목록 정리(F2)와 줌·타이머(D2 일부)
+
+- 요청/준비: 사용자가 D2·F2를 요청했다. PR #49 병합 후 clean develop `3280cc7`에서 `feature/curated-filters-zoom-timer`로 진행했다. 새 패키지·권한·네이티브 설정 변경은 없다.
+- F2 목록 정리: 기본 강도 LUT 거리 비교에서 가장 겹친 `light-spring`(오후 네 시와 6.86), `portrait-peach`(소프트 디카 6.35·우윳빛 아침 8.06), `scene-rain`(엔딩 크레딧 7.04·푸른 새벽 7.88)을 목록에서 뺐다. 선택 가능한 룩은 원본 + 14종이다. 목표였던 12종 안팎보다 많은 것은 수치로 겹침이 분명한 것이 세 개뿐이어서다. seed·LUT·lookVersion·보존 카탈로그는 건드리지 않았다. 세 룩은 계속 렌더링되므로 즐겨찾기, 내 색감 레시피, 설정 기억, 복구 사진이 그대로 동작한다. 은퇴한 룩이 현재 선택돼 있으면 스트립과 선택창 '전체' 끝에 그 항목만 남고 안내 문구가 보인다.
+- F2 그룹: 인물(우윳빛 아침·맑은 얼굴·로즈 데이), 푸드(오늘의 식탁·크림 라떼), 여행(오후 네 시·여름방학·맑은 여행·엔딩 크레딧), 레트로(오래된 일기·플래시 필름·소프트 디카), 야간(푸른 새벽·밤의 필름). 로즈 데이는 여행에서 인물로 옮겼고 '야간·비'는 '야간'이 됐다. 스와이프·스트립·선택창이 같은 `SELECTABLE_FILTERS` 순서를 쓴다.
+- D2 줌: 미리보기를 두 손가락으로 벌리거나 좌하단 배율 알약(1×↔2×)을 눌러 1×~최대 5×(기기 한도 안) 디지털 줌. 기존 wide-angle 물리 렌즈 그대로이며 렌즈 전환은 없다. `CameraController.setZoom`을 한 번에 하나씩, 최신 값만 보낸다(0.05 단위). 전후면 전환 시 1×로 돌아가고 같은 렌즈의 세션 재시작에서는 유지·재적용한다. 줌은 저장하지 않는다. 핀치한 제스처는 필터 스와이프로 처리하지 않는다.
+- D2 타이머: 미리보기 우하단 알약으로 끔→3초→10초. 셔터를 누르면 큰 숫자 카운트다운과 초마다 진동, 다시 누르면 취소. 백그라운드·패널·결과 화면·원본 비교·카메라 전환·오류에서 자동 취소한다. 0초에 촬영을 시작하지 못하면 사진이 없다는 안내를 띄운다. 타이머 값은 세션 동안만 유지한다.
+- D2에서 미룬 것: (1) 화면 비율 — 3:4 고정 레이아웃, 탭 초점 좌표(`focusSensorPoint`의 3/4), 저장 크롭(`centerCrop43`), 복구 스냅샷 스키마를 함께 바꿔야 해 기기 검증 없이 넣지 않았다. (2) 0.5×·망원 렌즈 전환 — 2026-11-10 렌즈 전환 중 iOS 종료 이력이 있어 기기 확인과 함께 해야 한다. (3) 최근 사진 썸네일 — 앨범 읽기 권한이 필요해 계약상 추가하지 않는다(앱이 방금 저장한 사진만 보여주는 방식은 가능, 미착수).
+- 변경 파일: src/domain/filters/cameraSettings.ts, filterNavigation.ts, src/domain/capture/zoom.ts(신규), src/platform/camera/CameraPreview.tsx, src/screens/M0CameraScreen.tsx, FilterControls.tsx, CameraControls.tsx, CameraFeedback.tsx, tests/unit/zoom.test.ts(신규), filterNavigation.test.ts, retroControls.test.ts, 문서 5개.
+- 실제 명령과 결과: 설치된 VisionCamera 5.2.3 소스에서 `setZoom`/`minZoom`/`maxZoom`과 SkiaCamera에 zoom prop이 없음을 확인. `git diff --check` 통과. 그 외 실행한 검사 없음.
+- **NOT_RUN:** lint/typecheck/Jest(새·수정 테스트 포함)/JS·native build/기기 실행. 작성한 코드는 한 번도 컴파일·실행되지 않았다. 특히 미확인: 줌이 저장 사진에도 같은 배율로 반영되는지, 줌 상태에서 탭 초점 위치가 맞는지, 핀치와 스와이프·세로 스크롤의 제스처 경합, Android 기기별 줌 범위, 타이머 중 화면 꺼짐.
+- 다음: 재빌드 후 PR #47~#49와 이번 변경을 함께 기기 확인. 은퇴 3종 선정에 대한 사용자 의견. 이후 후보 F4, D4, F5, D5와 미룬 D2 항목.
+
+## 이전 기록 — 2026-12-14 햅틱 피드백
 
 - 요청/준비: 사용자가 `expo-haptics` 설치와 햅틱 추가를 승인했다. PR #48 병합 후 clean develop `f528897`에서 `feature/camera-haptics`로 진행했다.
 - 패키지: `expo-haptics` 55.0.18(MIT, Expo 공식, 설치 크기 약 260KB, 추가 의존성 없음, peer `expo`). 설치된 `expo/bundledNativeModules.json`의 SDK 55 지정 범위 `~55.0.18`과 npm 메타데이터를 확인하고 exact 버전으로 고정했다. iOS 권한 없음. Android는 라이브러리 manifest가 `VIBRATE`(일반 권한, 사용자 동의 창 없음)를 선언하므로 app.json 권한 목록에도 명시했다.

@@ -32,8 +32,10 @@ export function IconButton({ icon, label, hint, onPress, disabled = false, selec
   </Pressable>;
 }
 
-export function ShutterButton({ status, onPress }: {
+export function ShutterButton({ status, counting = false, onPress }: {
   status: 'ready' | 'preparing' | 'unavailable' | 'processing'; onPress(): void;
+  /** The self-timer is running: pressing cancels it instead of capturing. */
+  counting?: boolean;
 }) {
   const theme = useCameraTheme();
   const styles = useStyles();
@@ -48,7 +50,7 @@ export function ShutterButton({ status, onPress }: {
   // A press that ends in capture disables the button before it reports the release.
   useEffect(() => { if (disabled) scale.setValue(1); }, [disabled, scale]);
   // Preparing a selected look must block capture without changing the shutter's appearance.
-  return <Pressable accessibilityRole="button" accessibilityLabel={busy ? '사진 처리 중' : status === 'preparing' ? '색감 준비 중' : '사진 촬영'}
+  return <Pressable accessibilityRole="button" accessibilityLabel={counting ? '타이머 취소' : busy ? '사진 처리 중' : status === 'preparing' ? '색감 준비 중' : '사진 촬영'}
     accessibilityState={{ disabled, busy: busy || status === 'preparing' }} disabled={disabled} onPress={onPress}
     onPressIn={() => press(0.86)} onPressOut={() => press(1)}
     style={[styles.shutterRing, (status === 'unavailable' || busy) && styles.disabled]}>

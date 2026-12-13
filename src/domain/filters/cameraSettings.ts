@@ -25,14 +25,22 @@ export const CAMERA_FILTERS = [
   { id: 'scene-ending', name: '엔딩 크레딧', caption: '청록과 주황, 영화 같은 명암' },
 ] as const;
 export type CameraFilterId = typeof CAMERA_FILTERS[number]['id'];
+/**
+ * Looks that overlap another one too closely to earn a place in the list. They stay valid and
+ * renderable, so favourites, saved recipes, remembered settings and recovered photos keep working.
+ */
+export const RETIRED_FILTER_IDS: readonly CameraFilterId[] = ['light-spring', 'portrait-peach', 'scene-rain'];
+/** What the strip, the picker and viewfinder swipes offer, in that order. */
+export const SELECTABLE_FILTERS = CAMERA_FILTERS.filter(filter => !RETIRED_FILTER_IDS.includes(filter.id));
+export function isRetiredFilter(id: CameraFilterId): boolean { return RETIRED_FILTER_IDS.includes(id); }
 // Browsing groups describe use cases; seed collections remain stable authoring IDs.
 export const CAMERA_COLLECTIONS: readonly { name: string; ids: readonly CameraFilterId[] }[] = [
   { name: '원본', ids: ['original'] },
-  { name: '인물', ids: ['light-milk', 'light-spring', 'portrait-clear', 'portrait-peach'] },
+  { name: '인물', ids: ['light-milk', 'portrait-clear', 'retro-rose'] },
   { name: '푸드', ids: ['food-table', 'food-cafe'] },
-  { name: '여행', ids: ['light-afternoon', 'time-summer', 'retro-travel', 'retro-rose', 'scene-ending'] },
+  { name: '여행', ids: ['light-afternoon', 'time-summer', 'retro-travel', 'scene-ending'] },
   { name: '레트로', ids: ['time-diary', 'retro-film', 'retro-digital'] },
-  { name: '야간·비', ids: ['scene-dawn', 'scene-rain', 'time-night'] },
+  { name: '야간', ids: ['scene-dawn', 'time-night'] },
 ];
 export type CameraSettings = RenderSettings & RetroControls & Readonly<{
   filterId: CameraFilterId;

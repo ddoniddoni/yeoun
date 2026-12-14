@@ -1,5 +1,16 @@
 # 02. 필터와 렌더링 계약
 
+## 2026-12-15 렌즈 효과 3종 (공간 효과에 추가)
+
+`RETRO_AMOUNTS` 끝에 `fisheye`(어안), `edgeBlur`(주변 흐림), `prism`(프리즘)을 추가했다(각 0~1, 기본 0, `ADDED_AMOUNTS`). uniform은 색 보정 블록 뒤에 `fisheye, edgeBlur, prism` 순서로 붙어 총 58 float다(CanvasKit slot 조회로 확인). 코드는 `src/rendering/shaders/lens.ts`.
+
+1. 위치: 렌즈는 사진을 **읽는 위치**를 바꾸므로 모든 look 단계보다 먼저 온다. `lensP = fisheyePoint(normalized)`, `lensXy = xy + cropToSource(lensP - normalized)`(crop 변환의 2×2 역행렬). 이어서 `toneLinear(prismLook(fringeLook(detailLook(lensBase(…)))))`, 빛 번짐·붉은 번짐도 `lensP`에서 읽는다. 테두리·즉석 사진·날짜 도장·입자·비네팅·빛샘·먼지는 휘지 않은 `normalized`를 쓴다(필름 면의 효과). 어안이 켜지면 강도 혼합의 원본도 같은 `lensXy`에서 읽어 겹쳐 보이지 않는다.
+2. 어안: crop 중심 기준, 모서리까지 거리를 1로 둔 반지름 `r`에서 `r·(1 - k + k·r²)`, `k = 0.5·fisheye`. 모서리·중심은 고정, 중심은 최대 2배 확대, 단조 증가라 접히지 않고 프레임 밖을 읽지 않는다.
+3. 주변 흐림: 반지름 `edgeBlur · 0.009 · 긴 변 · smoothstep(0.25, 1, r)`(가운데는 선명). 가운데 1.5 + 6방향 × 3고리(0.33/0.66/1, 가중치 1.5/1.2/1, 합 23.7) 19탭. 고리는 `retroHash(p, 11)`로 픽셀마다 돌려 넓은 흐림이 반복 상 대신 고운 잡음이 된다(같은 grain seed라 미리보기·저장 같음). 반지름 0.5px 미만은 건너뛴다.
+4. 프리즘: 오른쪽 위로 `prism · 0.04 · 짧은 변` 떨어진 곳을 한 번 더 읽어 밝은 부분(`smoothstep(0.3, 0.85, luma)`)만 화면을 가로지르는 무지개색(`hueRgb(fract(dot(p/size, (0.55, 0.35))·1.5))`)으로 `0.85·prism`만큼 더한다(linear, clamp).
+5. 버전·호환: 렌더러·spatial 버전 유지(**HUMAN_REVIEW_PENDING**, 앞선 추가 효과와 같음). 세 값이 0이면 읽는 위치와 색이 같아 develop과 같은 입력의 검수 렌더가 바이트 단위로 같았다. 저장 기록에 필드가 없으면 0.
+6. CPU 참조: `src/rendering/reference/lens.ts`(`fisheyePoint`, `edgeBlurRadius`, `prismShift`). 데스크톱 CanvasKit 검수 렌더(600px·1600px)로 모양을 확인했다. 기기 GPU 결과와 미리보기 프레임률(주변 흐림은 바깥쪽 픽셀마다 LUT 19회 평가)은 NOT_RUN.
+
 ## 2026-12-15 HSL·스플릿 톤 (공간 효과에 추가)
 
 필드는 `src/domain/filters/colorGrade.ts`가 정한다. HSL은 6색(`red 0°, orange 30°, yellow 60°, green 120°, blue 225°, purple 285°`) × `Hue/Saturation/Luminance`의 18개, 각 -1~1, 기본 0(`redHue`, …, `purpleLuminance`). 스플릿 톤은 `shadowHue`, `highlightHue`(0~1 turn), `shadowTint`, `highlightTint`(0~1), `splitBalance`(-1~1). uniform은 날짜 도장 뒤에 `hslRed … hslPurple`(float3: 색조, 채도, 밝기), `shadowTone`, `highlightTone`(float2: hue, tint), `splitBalance`로 붙는다. 총 55 float이며 CanvasKit의 uniform slot 조회로 빈틈 없는 순서를 확인했다.

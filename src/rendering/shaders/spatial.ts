@@ -95,7 +95,7 @@ half4 main(float2 xy) {
   half4 original = source.eval(xy);
   if (intensity <= 0.0 || original.a <= 0.0) return original;
   float2 normalized = mapped(xy);
-  float3 linear = detailLook(xy, linearColor(looked.eval(xy)));
+  float3 linear = fringeLook(xy, normalized, detailLook(xy, linearColor(looked.eval(xy))));
   if (halation > 0.0) {
     float3 halo = bloomAt(normalized * bloomScale);
     float luminance = dot(linear, float3(0.2126, 0.7152, 0.0722));
@@ -111,8 +111,11 @@ half4 main(float2 xy) {
     styled = clamp(styled + filteredNoise(normalized) * grainAmplitude * grain * envelope, 0.0, 1.0);
   }
   styled = applyRetro(styled, normalized);
-  if (dateStamp > 0.0) styled = mix(styled, float3(1.0, 0.43, 0.12), stampMask(normalized) * 0.95);
+  // The stamp moves inward by the border so the frame never covers it.
+  if (dateStamp > 0.0) styled = mix(styled, float3(1.0, 0.43, 0.12), stampMask(normalized + float2(frameBorder())) * 0.95);
   float3 mixed = mix(encoded(linearColor(original)), styled, intensity);
+  // After the master mix: a border is paper, not a look, so it stays opaque at any intensity.
+  mixed = mix(mixed, float3(0.97), frameMask(normalized));
   return half4(fromLinearSrgb(decoded(mixed)) * float(original.a), original.a);
 }
 `;

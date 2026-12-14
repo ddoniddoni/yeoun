@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { EFFECT_LABELS } from '../domain/filters/effectSummary';
 import { CAMERA_COLLECTIONS, CAMERA_FILTERS, SELECTABLE_FILTERS, isRetiredFilter, type CameraFilterId, type CameraSettings } from '../domain/filters/cameraSettings';
 import type { RetroAmount } from '../domain/filters/retroControls';
 import { CameraIcon, type CameraIconName } from './CameraIcon';
@@ -155,14 +156,12 @@ export function FilterPickerPanel({ settings, disabled, onSelect, compact = fals
 }
 
 type EffectKey = 'intensity' | 'grain' | 'bloom' | RetroAmount;
-const EFFECTS: readonly { key: EffectKey; label: string; icon: CameraIconName }[] = [
-  { key: 'intensity', label: '강도', icon: 'sliders' },
-  { key: 'grain', label: '입자', icon: 'grain' }, { key: 'bloom', label: '빛 번짐', icon: 'bloom' },
-  { key: 'softness', label: '부드러움', icon: 'softness' }, { key: 'vignette', label: '비네팅', icon: 'vignette' },
-  { key: 'halation', label: '붉은 번짐', icon: 'sun' }, { key: 'sharpness', label: '선명도', icon: 'focus' },
-  { key: 'digitalNoise', label: '디카 입자', icon: 'grid' },
-  { key: 'lightLeak', label: '빛샘', icon: 'flash' }, { key: 'dust', label: '먼지', icon: 'grain' },
+const EFFECT_ICONS: readonly (readonly [EffectKey, CameraIconName])[] = [
+  ['intensity', 'sliders'], ['grain', 'grain'], ['bloom', 'bloom'], ['softness', 'softness'], ['vignette', 'vignette'],
+  ['halation', 'sun'], ['sharpness', 'focus'], ['digitalNoise', 'grid'], ['lightLeak', 'flash'], ['dust', 'grain'],
+  ['aberration', 'compare'], ['frame', 'album'],
 ];
+const EFFECTS = EFFECT_ICONS.map(([key, icon]) => ({ key, icon, label: EFFECT_LABELS[key] }));
 
 export function FilterAdjustmentPanel({ settings, disabled, onSelect, onRecipe, onIntensity, onTexture, onDateStamp, onReset, imported = false }: {
   settings: CameraSettings; disabled: boolean; imported?: boolean;

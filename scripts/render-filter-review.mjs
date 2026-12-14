@@ -19,6 +19,8 @@ const { values } = parseArgs({ options: {
   fixtures: { type: 'string' }, out: { type: 'string' }, seed: { type: 'string' },
   font: { type: 'string' }, filters: { type: 'string' }, strength: { type: 'string', default: 'default' },
   'max-edge': { type: 'string', default: '600' },
+  // Review-only texture overrides on top of each look's defaults, e.g. --texture aberration=1,frame=0.5
+  texture: { type: 'string' },
 }, allowPositionals: false });
 if (!values.fixtures || !values.out || !values.font) {
   throw new Error('Required: --fixtures sources.json --out artifacts/local/<run> --font font.ttf');
@@ -29,6 +31,11 @@ const strength = values.strength === 'default' ? undefined : Number(values.stren
 const maxEdge = Number(values['max-edge']);
 if (!Number.isInteger(maxEdge) || maxEdge < 300 || maxEdge > 1600) throw new Error('Max edge must be 300..1600');
 if (strength !== undefined && (!Number.isFinite(strength) || strength < 0 || strength > 1)) throw new Error('Strength must be default or 0..1');
+const textures = Object.fromEntries((values.texture?.split(',') ?? []).map(entry => {
+  const [key, raw] = entry.split('='), value = Number(raw);
+  if (!(key in NO_RETRO) || key === 'dateStamp' || !Number.isFinite(value) || value < 0 || value > 1) throw new Error(`Invalid texture ${entry}`);
+  return [key, value];
+}));
 const seedBytes = await readFile(resolve(values.seed ?? resolve(root, 'spec/filters.seed.json')));
 const seed = JSON.parse(seedBytes);
 const seedHash = createHash('sha256').update(seedBytes).digest('hex');
@@ -91,7 +98,7 @@ function bindSpatial(source, looked, settings, geometry, owned) {
     ...geometry.forward, geometry.width, geometry.height, small.scaleX, small.scaleY,
     settings.intensity, settings.grain, settings.bloom, 317, grain.resolution, grain.amplitude,
     settings.vignette, settings.halation, settings.sharpness, settings.softness, settings.digitalNoise,
-    settings.lightLeak, settings.dust, settings.dateStamp ? 1 : 0, 261030,
+    settings.lightLeak, settings.dust, settings.aberration, settings.frame, settings.dateStamp ? 1 : 0, 261030,
   ], [source, looked, blurred]));
 }
 
@@ -138,7 +145,7 @@ try {
               alphaType: CK.AlphaType.Premul, colorSpace: CK.ColorSpace.SRGB,
             }, plane, 210)))));
             const source = own(owned, imageShader(image));
-            const settings = { ...NO_RETRO, ...filter.defaults, filterId: id, intensity: strength ?? filter.defaults.intensity };
+            const settings = { ...NO_RETRO, ...filter.defaults, ...textures, filterId: id, intensity: strength ?? filter.defaults.intensity };
             const spatial = hasSpatialEffects(settings);
             let shader = own(owned, lutEffect.makeShaderWithChildren([spatial ? 1 : settings.intensity], [source, ...children]));
             if (spatial) shader = bindSpatial(source, shader, settings, geometry, owned);
@@ -166,7 +173,7 @@ try {
   await writeFile(resolve(out, 'review.json'), JSON.stringify({
     sourceSeedSha256: seedHash, spatialBackend: SPATIAL_BACKEND_VERSION,
     backend: 'CanvasKit 0.40.0 software; NOT native/GPU/capture/JPEG verification',
-    strength: values.strength, maxEdge, grainSeed: 317, stampDate: 261030,
+    strength: values.strength, textures, maxEdge, grainSeed: 317, stampDate: 261030,
     shaders: [LUT_SKSL, BRIGHT_SKSL, BLUR_SKSL, SPATIAL_SKSL].map(source => createHash('sha256').update(source).digest('hex')),
     fixtures, records,
   }, null, 2) + '\n');

@@ -1,9 +1,13 @@
-import { useRef, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Alert, Animated, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { CaptureState, Output } from '../domain/capture/controller';
 import { CAMERA_FILTERS, type CameraSettings } from '../domain/filters/cameraSettings';
+import { textureSummary } from '../domain/filters/effectSummary';
+import { haptic } from '../platform/haptics';
 import { CameraAction, IconButton } from './CameraControls';
+import { CameraIcon } from './CameraIcon';
+import { useReduceMotion } from './useReduceMotion';
 import { ResultPhotoComparison } from './ResultPhotoComparison';
 import { ResultFilterEditor } from './ResultFilterEditor';
 import { useCameraTheme, createThemedStyles } from './ThemeProvider';
@@ -26,6 +30,24 @@ export function CameraResultScreen({ state, output, settings, foreground, return
     scroll.current?.scrollTo({ y: 0, animated: false });
   };
   const saved = state.phase === 'saved';
+  // The photo settles in like a print being laid down. Each newly rendered file plays it once.
+  const reduce = useRef(false);
+  reduce.current = useReduceMotion();
+  const reveal = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (reduce.current) { reveal.setValue(1); return undefined; }
+    reveal.setValue(0);
+    const animation = Animated.timing(reveal, { toValue: 1, duration: 360, useNativeDriver: true });
+    animation.start();
+    return () => animation.stop();
+  }, [output.uri, reveal]);
+  // One confirmation when a save completes while this screen is open, not for a photo restored as saved.
+  const wasSaved = useRef(saved);
+  useEffect(() => {
+    if (saved && !wasSaved.current) haptic('success');
+    wasSaved.current = saved;
+  }, [saved]);
+  const textures = textureSummary(settings);
   const saving = state.phase === 'saving-gallery';
   const uncertain = state.phase === 'save-uncertain';
   const locked = saving || returning || !foreground || !!state.preparingOriginal || !!state.editing || !!state.sharing || !!state.resolvingSave;
@@ -61,9 +83,14 @@ export function CameraResultScreen({ state, output, settings, foreground, return
           <Text numberOfLines={1} style={styles.filterName}>{filter?.name}</Text>
           {settings.filterId !== 'original' ? <Text style={[styles.mono, { color: accent }]}>{Math.round(settings.intensity * 100)}%</Text> : null}
         </View>
-        <ResultPhotoComparison key={output.uri} output={output} state={state}
-          width={imageWidth} enabled={settings.filterId !== 'original' && settings.intensity > 0}
-          locked={locked || editorOpen} filterName={filter?.name ?? '선택한 필터'} onPrepare={onPrepareOriginal} />
+        <Animated.View style={{ opacity: reveal, transform: [{ scale: reveal.interpolate({ inputRange: [0, 1], outputRange: [0.97, 1] }) }] }}>
+          <ResultPhotoComparison key={output.uri} output={output} state={state}
+            width={imageWidth} enabled={settings.filterId !== 'original' && settings.intensity > 0}
+            locked={locked || editorOpen} filterName={filter?.name ?? '선택한 필터'} onPrepare={onPrepareOriginal} />
+        </Animated.View>
+        {textures.length > 0 && !editorOpen ? <View accessible accessibilityLabel={`적용한 질감: ${textures.join(', ')}`} style={styles.chips}>
+          {textures.map(item => <Text key={item} style={styles.chip}>{item}</Text>)}
+        </View> : null}
         {editorOpen ? <View onLayout={event => {
           if (editorRevealed.current) return;
           editorRevealed.current = true;
@@ -83,7 +110,10 @@ export function CameraResultScreen({ state, output, settings, foreground, return
         </Text> : null}
       </ScrollView>
       <View style={styles.panel}>
-        <Text accessibilityLiveRegion="polite" style={styles.status}>
+        {saved && !state.sharing && !returning ? <View style={styles.savedRow}>
+          <View style={[styles.savedMark, { backgroundColor: accent }]}><CameraIcon name="check" size={14} color={theme.onPhoto} /></View>
+        </View> : null}
+        <Text accessibilityLiveRegion="polite" style={[styles.status, saved && styles.statusSaved]}>
           {state.sharing ? '공유창에서 돌아오면 사진을 계속 볼 수 있어요.' : editorOpen ? '편집을 마치면 저장하거나 공유할 수 있어요.' : returning ? '카메라로 돌아가는 중' : saved ? '사진 앱에 저장했어요' : saving
             ? '사진 앱에 저장하는 중…' : uncertain ? '저장 중 작업이 중단됐어요. 사진 앱에 이 사진이 있는지 확인해 주세요.'
               : state.phase === 'failed' ? '저장하지 못했어요' : '사진을 저장하거나 공유할 수 있어요.'}
@@ -113,6 +143,12 @@ const useStyles = createThemedStyles(theme => StyleSheet.create({
   panel: { gap: 12, paddingHorizontal: 24, paddingVertical: 16, backgroundColor: theme.surface,
     borderTopLeftRadius: theme.panelRadius, borderTopRightRadius: theme.panelRadius, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.line },
   status: { color: theme.secondary, textAlign: 'center', fontSize: 12, lineHeight: 18 },
+  statusSaved: { color: theme.text, fontSize: 14, fontWeight: '600' },
+  savedRow: { alignItems: 'center' },
+  savedMark: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
+  chip: { color: theme.secondary, fontSize: 12, lineHeight: 16, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12,
+    borderWidth: StyleSheet.hairlineWidth, borderColor: theme.line, overflow: 'hidden', fontVariant: ['tabular-nums'] },
   error: { color: theme.error, fontSize: 13, lineHeight: 20 },
   fileInfo: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 12 },
   mono: { color: theme.secondary, fontFamily: theme.mono, fontSize: 12, lineHeight: 16, fontVariant: ['tabular-nums'] },

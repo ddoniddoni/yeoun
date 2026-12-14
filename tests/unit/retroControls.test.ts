@@ -1,6 +1,6 @@
 import { CAMERA_COLLECTIONS, CAMERA_FILTERS, RETIRED_FILTER_IDS, SELECTABLE_FILTERS, cameraSettings, cameraSettingsKey, copyCameraSettings } from '../../src/domain/filters/cameraSettings';
 import { NO_RETRO, RETRO_AMOUNTS, assertStampDate, hasSpatialEffects, localStampDate } from '../../src/domain/filters/retroControls';
-import { applyRetroSample, halationLinear, retroHash, sharpenLinear, softenLinear } from '../../src/rendering/reference/retro';
+import { aberrationOffset, applyRetroSample, frameCoverage, halationLinear, retroHash, sharpenLinear, softenLinear } from '../../src/rendering/reference/retro';
 
 test('each selectable look has one collection; new looks have distinct defaults without surprise overlays', () => {
   const ids = CAMERA_COLLECTIONS.flatMap(collection => collection.ids);
@@ -69,4 +69,20 @@ test('vignette follows crop coordinates and a fixed light leak survives output s
   expect(applyRetroSample(rgb, leak, 30, 500, 1200, 1600, 7))
     .toEqual(applyRetroSample(rgb, leak, 60, 1000, 2400, 3200, 7));
   expect(retroHash(30, 50, 7, 1)).not.toBe(retroHash(30, 50, 7, 2));
+});
+
+test('aberration grows from the centre and the frame is an opaque border of up to 6% of the short side', () => {
+  expect(aberrationOffset(600, 800, 1200, 1600, 1)).toEqual([0, 0]);
+  expect(aberrationOffset(1200, 1600, 1200, 1600, 0)).toEqual([0, 0]);
+  const [dx, dy] = aberrationOffset(1200, 1600, 1200, 1600, 1);
+  expect(dx).toBeCloseTo(4.8); expect(dy).toBeCloseTo(6.4);
+  expect(frameCoverage(600, 800, 1200, 1600, 0)).toBe(0);
+  expect(frameCoverage(0, 800, 1200, 1600, 0)).toBe(0);
+  expect(frameCoverage(10, 800, 1200, 1600, 1)).toBe(1);
+  expect(frameCoverage(600, 1595, 1200, 1600, 1)).toBe(1);
+  expect(frameCoverage(72, 800, 1200, 1600, 1)).toBeCloseTo(0.5);
+  expect(frameCoverage(100, 800, 1200, 1600, 1)).toBe(0);
+  expect(frameCoverage(40, 800, 1200, 1600, 0.5)).toBe(0);
+  expect(() => frameCoverage(0, 0, 1200, 1600, 1.1)).toThrow();
+  expect(() => aberrationOffset(0, 0, 0, 1600, 0.5)).toThrow();
 });

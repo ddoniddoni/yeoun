@@ -37,6 +37,23 @@ export function halationLinear(center: Rgb, blurredBright: Rgb, amount: number):
     clamp01(center[2] + edge * amount * 0.025)];
 }
 
+/** Where red is read from, in oriented crop pixels; blue uses the mirrored point. Mirrors fringeLook. */
+export function aberrationOffset(x: number, y: number, width: number, height: number, amount: number): [number, number] {
+  if (![x, y, width, height].every(Number.isFinite) || width <= 0 || height <= 0) throw new Error('Invalid retro geometry');
+  assertRange(amount, 0, 1, 'Aberration');
+  return [(x - width / 2) * amount * 0.008, (y - height / 2) * amount * 0.008];
+}
+
+/** Paper border coverage 0..1 at an oriented crop pixel. Mirrors frameMask. */
+export function frameCoverage(x: number, y: number, width: number, height: number, amount: number): number {
+  if (![x, y, width, height].every(Number.isFinite) || width <= 0 || height <= 0) throw new Error('Invalid retro geometry');
+  assertRange(amount, 0, 1, 'Frame');
+  if (amount <= 0) return 0;
+  const border = amount * 0.06 * Math.min(width, height);
+  const aa = Math.max(1, Math.max(width, height) / 1600);
+  return 1 - smoothstep(border - aa, border + aa, Math.min(x, width - x, y, height - y));
+}
+
 /** Encoded RGB after grain, before date stamp and the single master mix. */
 export function applyRetroSample(input: Rgb, settings: RetroControls,
   x: number, y: number, width: number, height: number, seed: number): Rgb {

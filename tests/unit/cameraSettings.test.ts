@@ -92,3 +92,16 @@ test('representative texture defaults come from seed, original bypasses every ef
   expect(cameraSettingsKey({ ...settings, grain: 0 })).not.toBe(cameraSettingsKey(settings));
   expect(cameraSettingsKey({ ...settings, bloom: 0 })).not.toBe(cameraSettingsKey(settings));
 });
+
+test('settings stored before aberration and frame existed read them as off; bad values still fail', () => {
+  const { aberration, frame, ...stored } = cameraSettings('time-summer');
+  expect([aberration, frame]).toEqual([0, 0]);
+  expect(copyCameraSettings(stored as ReturnType<typeof cameraSettings>)).toEqual(cameraSettings('time-summer'));
+  for (const value of [NaN, -0.1, 1.1, null, '0.2']) {
+    expect(() => copyCameraSettings({ ...stored, aberration: 0, frame: value } as unknown as ReturnType<typeof cameraSettings>)).toThrow();
+  }
+  // An older field is never defaulted.
+  const { dust, ...withoutDust } = cameraSettings('time-summer');
+  expect(dust).toBeGreaterThanOrEqual(0);
+  expect(() => copyCameraSettings(withoutDust as ReturnType<typeof cameraSettings>)).toThrow();
+});

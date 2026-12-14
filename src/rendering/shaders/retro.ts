@@ -8,6 +8,8 @@ uniform float softness;
 uniform float digitalNoise;
 uniform float lightLeak;
 uniform float dust;
+uniform float aberration;
+uniform float frame;
 uniform float dateStamp;
 uniform float stampDate;
 
@@ -43,6 +45,30 @@ float3 detailLook(float2 xy, float3 center) {
     linearColor(looked.eval(xy - float2(radius, radius)));
   float3 softened = (center * 4.0 + axes * 2.0 + diagonals) / 16.0;
   return mix(detailed, softened, softness);
+}
+// Lateral colour fringing in linear light: red is read slightly outward and blue inward,
+// growing from the centre. Flat areas and the neutral axis are unchanged; only edges split.
+float3 fringeLook(float2 xy, float2 p, float3 color) {
+  if (aberration <= 0.0) return color;
+  // The crop map is affine, so one-pixel differences give its exact inverse for the offset.
+  float2 ex = mapped(xy + float2(1.0, 0.0)) - p;
+  float2 ey = mapped(xy + float2(0.0, 1.0)) - p;
+  float det = ex.x * ey.y - ey.x * ex.y;
+  if (abs(det) < 0.000001) return color;
+  float2 d = (p - size * 0.5) * aberration * 0.008;
+  float2 offset = float2(ey.y * d.x - ey.x * d.y, ex.x * d.y - ex.y * d.x) / det;
+  float3 base = linearColor(looked.eval(xy));
+  color.r += linearColor(looked.eval(xy + offset)).r - base.r;
+  color.b += linearColor(looked.eval(xy - offset)).b - base.b;
+  return clamp(color, 0.0, 1.0);
+}
+// Paper border width in oriented crop pixels: up to 6% of the short side.
+float frameBorder() { return frame * 0.06 * min(size.x, size.y); }
+float frameMask(float2 p) {
+  if (frame <= 0.0) return 0.0;
+  float2 inset = min(p, size - p);
+  float aa = max(1.0, max(size.x, size.y) / 1600.0);
+  return 1.0 - smoothstep(frameBorder() - aa, frameBorder() + aa, min(inset.x, inset.y));
 }
 float3 applyRetro(float3 color, float2 p) {
   float longest = max(size.x, size.y);

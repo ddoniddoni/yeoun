@@ -1,6 +1,14 @@
 # 03. 기술 설계와 구현 계약
 
 
+## 2026-12-15 내 색감 공유 코드 — 형식과 호환
+
+- 코드: `src/domain/recipes/shareCode.ts`. `LOOK1.<본문>.<검사값>`, 본문은 UTF-8 JSON `{n 이름, f 필터 번호, l lookVersion, e engineVersion, r rendererVersion, d [[필드 번호, 값], …]}`의 base64url, 검사값은 본문의 FNV-1a 32비트(base36, 잘림·오타 확인용이며 서명이 아님). UTF-8·base64url은 직접 구현해 Hermes·Node에서 같은 바이트를 만든다(Node `Buffer`의 base64url과 호환을 테스트로 확인).
+- 값: 0이 아닌 값만 원래 숫자 그대로(반올림 없음) 담아 보통 한 줄(수백 자)이다. 날짜 도장은 켜짐일 때만 1. 필드·필터 번호표(`CODE_FIELDS` 46개, `CODE_FILTERS` 20개)는 **추가만** 한다(순서 변경 금지, 테스트로 고정). 새 설정 필드를 만들면 표 끝에 붙여야 테스트가 통과한다.
+- 가져오기: 붙여 넣은 글에서 첫 코드를 찾고(본문 4,096자 제한) 검사값 → JSON 모양 → 필드 번호·중복·유한수 → 0 기준 설정에 값 적용 → `copyCameraSettings`(look·엔진·렌더러 버전, 범위) → `recipeName` 순으로 검사한다. 알 수 없는 필터·필드 번호나 다른 렌더러·look 버전은 '다른 버전의 앱'으로, 나머지는 '잘림·바뀜'으로 거부한다. 표에 없는 키는 무시돼 설정 외 정보가 들어오지 않는다.
+- 저장: 받은 설정은 기존 `RecipesStore.create`(현재 fingerprint로 직렬화)로 저장하거나 `recipeSettingsForContext`로 바로 적용한다. DB·스키마 변경 없음.
+- 개인정보: 코드에는 이름과 설정만 있다. 공유는 RN `Share.share({ message })`(시스템 공유 창)이고 앱은 어디에도 전송하지 않는다. 공유 성공 여부를 단정하는 표시는 하지 않는다. 새 권한·패키지 없음(클립보드 패키지 없이 입력란 붙여 넣기).
+
 ## 2026-12-15 네컷 스트립 — 여러 컷 보관과 합치기
 
 - 비율 메타데이터: `CaptureAspect`에 `'strip'`을 추가했다. `shotCount`(3:4·1:1 → 1, half → 2, strip → 4), `squareViewfinder`(1:1·strip), `captureFraming('strip') = 'full'`. `parseRecovery`/`parseAspect`가 `'strip'`을 받는다.

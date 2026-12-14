@@ -1,6 +1,6 @@
 import { CAMERA_COLLECTIONS, CAMERA_FILTERS, RETIRED_FILTER_IDS, SELECTABLE_FILTERS, cameraSettings, cameraSettingsKey, copyCameraSettings } from '../../src/domain/filters/cameraSettings';
 import { NO_RETRO, RETRO_AMOUNTS, assertStampDate, hasSpatialEffects, localStampDate } from '../../src/domain/filters/retroControls';
-import { aberrationOffset, applyRetroSample, frameCoverage, halationLinear, retroHash, sharpenLinear, softenLinear, toneEncoded, toneLinear } from '../../src/rendering/reference/retro';
+import { aberrationOffset, applyRetroSample, frameCoverage, halationLinear, instantCoverage, instantMargins, stampInset, retroHash, sharpenLinear, softenLinear, toneEncoded, toneLinear } from '../../src/rendering/reference/retro';
 
 test('each selectable look has one collection; new looks have distinct defaults without surprise overlays', () => {
   const ids = CAMERA_COLLECTIONS.flatMap(collection => collection.ids);
@@ -86,6 +86,29 @@ test('aberration grows from the centre and the frame is an opaque border of up t
   expect(frameCoverage(40, 800, 1200, 1600, 0.5)).toBe(0);
   expect(() => frameCoverage(0, 0, 1200, 1600, 1.1)).toThrow();
   expect(() => aberrationOffset(0, 0, 0, 1600, 0.5)).toThrow();
+});
+
+test('instant paper has thin sides and top, a deep bottom, and pushes the date stamp above it', () => {
+  // 1200x1600 portrait crop: margins are 60, 78 and 288 px at full strength.
+  expect(instantMargins(1200, 1600, 1)).toEqual([60, 78, 288]);
+  const window = [1200 - 2 * 60, 1600 - 78 - 288];
+  expect(window[0]! / window[1]!).toBeCloseTo(0.875, 3);
+  expect(instantCoverage(600, 800, 1200, 1600, 1)).toBe(0);
+  expect(instantCoverage(30, 800, 1200, 1600, 1)).toBe(1);
+  expect(instantCoverage(600, 40, 1200, 1600, 1)).toBe(1);
+  expect(instantCoverage(600, 1400, 1200, 1600, 1)).toBe(1);
+  expect(instantCoverage(600, 1600 - 288, 1200, 1600, 1)).toBeCloseTo(0.5);
+  expect(instantCoverage(600, 1250, 1200, 1600, 1)).toBe(0);
+  // Half strength halves every margin; off draws no paper at all.
+  expect(instantMargins(1200, 1600, 0.5)).toEqual([30, 39, 144]);
+  expect(instantCoverage(0, 0, 1200, 1600, 0)).toBe(0);
+  // Landscape crops measure from the short side too, so the bottom stays the deep edge.
+  expect(instantMargins(1600, 1200, 1)).toEqual([60, 78, 288]);
+  expect(stampInset(1200, 1600, 0, 0)).toEqual([0, 0]);
+  expect(stampInset(1200, 1600, 1, 0)).toEqual([72, 72]);
+  expect(stampInset(1200, 1600, 1, 1)).toEqual([72, 288]);
+  expect(() => instantCoverage(0, 0, 1200, 1600, 1.1)).toThrow();
+  expect(() => instantMargins(0, 1600, 0.5)).toThrow();
 });
 
 test('tone corrections leave neutrals neutral except warmth, and are the identity at 0', () => {

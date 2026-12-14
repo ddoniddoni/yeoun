@@ -10,6 +10,7 @@ uniform float lightLeak;
 uniform float dust;
 uniform float aberration;
 uniform float frame;
+uniform float instant;
 uniform float brightness;
 uniform float contrast;
 uniform float saturation;
@@ -89,6 +90,21 @@ float frameMask(float2 p) {
   float2 inset = min(p, size - p);
   float aa = max(1.0, max(size.x, size.y) / 1600.0);
   return 1.0 - smoothstep(frameBorder() - aa, frameBorder() + aa, min(inset.x, inset.y));
+}
+// Instant-print paper in oriented crop pixels: thin sides and top, a deep bottom margin.
+// At full strength 5%, 6.5% and 24% of the short side, which leaves a near-square window on 3:4.
+float3 instantMargins() { return instant * min(size.x, size.y) * float3(0.05, 0.065, 0.24); }
+float instantMask(float2 p) {
+  if (instant <= 0.0) return 0.0;
+  float3 margin = instantMargins();
+  float aa = max(1.0, max(size.x, size.y) / 1600.0);
+  float inside = min(min(p.x, size.x - p.x) - margin.x, min(p.y - margin.y, size.y - p.y - margin.z));
+  return 1.0 - smoothstep(-aa, aa, inside);
+}
+// The date stamp moves inward past whichever paper border is wider, so no border covers it.
+float2 stampInset() {
+  float3 margin = instantMargins();
+  return float2(max(frameBorder(), margin.x), max(frameBorder(), margin.z));
 }
 float3 applyRetro(float3 color, float2 p) {
   float longest = max(size.x, size.y);

@@ -161,7 +161,7 @@ const EFFECT_ICONS: readonly (readonly [EffectKey, CameraIconName])[] = [
   ['intensity', 'sliders'], ['brightness', 'sun'], ['contrast', 'vignette'], ['saturation', 'scene'], ['warmth', 'clock'],
   ['grain', 'grain'], ['bloom', 'bloom'], ['softness', 'softness'], ['vignette', 'vignette'],
   ['halation', 'sun'], ['sharpness', 'focus'], ['digitalNoise', 'grid'], ['lightLeak', 'flash'], ['dust', 'grain'],
-  ['aberration', 'compare'], ['frame', 'album'],
+  ['aberration', 'compare'], ['frame', 'album'], ['instant', 'instant'],
 ];
 const EFFECTS = EFFECT_ICONS.map(([key, icon]) => ({ key, icon, label: EFFECT_LABELS[key] }));
 

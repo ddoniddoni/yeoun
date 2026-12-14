@@ -103,12 +103,17 @@ test('representative texture defaults come from seed, original bypasses every ef
   expect(cameraSettingsKey({ ...settings, bloom: 0 })).not.toBe(cameraSettingsKey(settings));
 });
 
-test('settings stored before aberration and frame existed read them as off; bad values still fail', () => {
-  const { aberration, frame, ...stored } = cameraSettings('time-summer');
-  expect([aberration, frame]).toEqual([0, 0]);
+test('settings stored before aberration, frame and instant existed read them as off; bad values still fail', () => {
+  const { aberration, frame, instant, ...stored } = cameraSettings('time-summer');
+  expect([aberration, frame, instant]).toEqual([0, 0, 0]);
   expect(copyCameraSettings(stored as ReturnType<typeof cameraSettings>)).toEqual(cameraSettings('time-summer'));
+  // A recipe saved before instant existed keeps its frame and gains no paper.
+  const framed: Record<string, unknown> = { ...cameraSettings('time-summer'), frame: 0.5 };
+  delete framed.instant;
+  expect(copyCameraSettings(framed as ReturnType<typeof cameraSettings>)).toMatchObject({ frame: 0.5, instant: 0 });
   for (const value of [NaN, -0.1, 1.1, null, '0.2']) {
     expect(() => copyCameraSettings({ ...stored, aberration: 0, frame: value } as unknown as ReturnType<typeof cameraSettings>)).toThrow();
+    expect(() => copyCameraSettings({ ...stored, instant: value } as unknown as ReturnType<typeof cameraSettings>)).toThrow();
   }
   // An older field is never defaulted.
   const { dust, ...withoutDust } = cameraSettings('time-summer');

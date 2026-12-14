@@ -1,6 +1,6 @@
 import filterSeed from '../../../spec/filters.seed.json';
 import type { RenderSettings } from './types';
-import { NO_RETRO, RETRO_AMOUNTS, type RetroControls } from './retroControls';
+import { ADDED_AMOUNTS, NO_RETRO, RETRO_AMOUNTS, type RetroControls } from './retroControls';
 import { isRetainedLook } from './retainedLooks';
 
 export const CAMERA_RENDER_VERSION = 'lut-camera-0.6.0';
@@ -59,14 +59,18 @@ export function copyCameraSettings(input: CameraSettings): CameraSettings {
   for (const value of [input.grain, input.bloom]) {
     if (!Number.isFinite(value) || value < 0 || value > 1) throw new Error('입자와 빛 번짐은 0~100%여야 해요.');
   }
+  // Settings stored before aberration and frame existed have no such fields; they mean 0.
+  const amount = (control: typeof RETRO_AMOUNTS[number]) =>
+    (input[control] as number | undefined) === undefined && ADDED_AMOUNTS.includes(control) ? 0 : input[control];
   for (const control of RETRO_AMOUNTS) {
-    const value = input[control];
+    const value = amount(control);
     if (!Number.isFinite(value) || value < 0 || value > 1) throw new Error('질감 효과는 0~100%여야 해요.');
   }
   if (typeof input.dateStamp !== 'boolean') throw new Error('날짜 도장 설정이 올바르지 않아요.');
   const retro: RetroControls = input.filterId === 'original' ? NO_RETRO : {
     vignette: input.vignette, halation: input.halation, sharpness: input.sharpness, softness: input.softness,
-    digitalNoise: input.digitalNoise, lightLeak: input.lightLeak, dust: input.dust, dateStamp: input.dateStamp,
+    digitalNoise: input.digitalNoise, lightLeak: input.lightLeak, dust: input.dust,
+    aberration: amount('aberration'), frame: amount('frame'), dateStamp: input.dateStamp,
   };
   return Object.freeze({ filterId: input.filterId, lookVersion: input.lookVersion,
     engineVersion: input.engineVersion, rendererVersion: input.rendererVersion,

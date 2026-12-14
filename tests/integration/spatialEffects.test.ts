@@ -93,7 +93,7 @@ test('soft focus and overlay effects allocate no extra surface and forward the c
   expect(skia.Surface.MakeOffscreen).not.toHaveBeenCalled();
   expect(compiled.composite.makeShaderWithChildren).toHaveBeenCalledWith([
     ...geometry.forward, 3024, 4032, 384 / 3024, 512 / 4032, 0.9, 0, 0, 7, 1600, 0.04,
-    0.04, 0, 0, 0.72, 0, 0.4, 0.3, 1, 261029,
+    0.04, 0, 0, 0.72, 0, 0.4, 0.3, 0, 0, 1, 261029,
   ], [r.source, r.looked, r.looked]);
   releaseNativeResources([...compiled.owned, ...drawing]);
 });

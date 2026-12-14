@@ -1,6 +1,16 @@
 # 02. 필터와 렌더링 계약
 
-## 2026-12-14 grade 제작 항과 15종 개정 (현재 계약)
+## 2026-12-15 색 번짐·테두리 질감 (현재 계약, 공간 효과에 추가)
+
+`RETRO_AMOUNTS` 끝에 `aberration`, `frame`(둘 다 0~1, 기본 0)을 추가했다. 합성 셰이더 uniform 순서는 `… lightLeak, dust, aberration, frame, dateStamp, stampDate`다. 미리보기·저장·검수 스크립트가 같은 SkSL과 같은 순서를 쓴다.
+
+1. 색 번짐: `detailLook`(선명도/부드러움) 직후 linear 단계. `d = (p - size/2) * aberration * 0.008`(oriented crop 픽셀)을 crop 변환의 역행렬로 소스 좌표 offset으로 바꾸고, `R += looked(xy+offset).R - looked(xy).R`, `B += looked(xy-offset).B - looked(xy).B` 후 0~1 clamp. 역행렬은 `mapped`의 1픽셀 차분으로 구한다(변환이 affine이므로 정확). 이후 붉은 번짐·빛 번짐·입자 순서는 그대로다.
+2. 테두리: `border = frame * 0.06 * min(size)`, `mask = 1 - smoothstep(border-aa, border+aa, 가장 가까운 변까지 거리)`, `aa = max(1, max(size)/1600)`. **master intensity 혼합 뒤**에 `mix(mixed, 0.97, mask)`로 그린다. "효과는 혼합 전에 한 번" 계약의 유일한 예외이며 테두리가 사진의 색감이 아니라 종이이기 때문이다. intensity가 0이면 기존처럼 원본을 그대로 반환하므로 테두리도 없다.
+3. 날짜 도장은 `stampMask(p + border)`로 테두리 두께만큼 안쪽에 찍는다. `frame=0`이면 기존 위치와 같다.
+4. 버전: renderer `lut-camera-0.6.0` / spatial `grain-bloom-retro-0.5.0`을 유지한다. 두 값은 레시피·설정 기억·복구 fingerprint의 일부여서 올리면 저장 데이터가 모두 거부된다. 새 값이 0일 때 기존 설정의 수식이 바뀌지 않으므로 기존 버전이 가리키는 결과는 그대로다. `copyCameraSettings`는 이 두 필드가 **없을 때만** 0으로 채우고, 값이 있으면 finite 0~1을 검증한다. 다른 필드의 누락은 계속 거부한다. 이 결정은 이전 관례(효과 추가 시 버전 상승)와 달라 **HUMAN_REVIEW_PENDING**이다.
+5. CPU 참조: `aberrationOffset`, `frameCoverage`(`src/rendering/reference/retro.ts`). 데스크톱 CanvasKit 검수 렌더로 컴파일과 모양만 확인했고 기기 GPU 결과는 NOT_RUN이다.
+
+## 2026-12-14 grade 제작 항과 15종 개정 (색 제작 현재 계약)
 
 seed hash `56bbe40a76fd7c12ce88f2dad9544033386a25acc2cd9fa1f8a489185a7af284`. `authoring.grade`는 선택 항목이며 §5의 6단계(hue band) 뒤, 전체 채도 단계에 합쳐 적용한다. 없거나 모든 값이 중립이면 기존 경로와 결과가 같다. 직전 seed를 다시 생성해 자산 SHA-256이 모두 같음을 확인했으므로 `lut-authoring-0.1.0`을 유지한다. renderer/spatial/Skia backend 버전도 그대로다.
 

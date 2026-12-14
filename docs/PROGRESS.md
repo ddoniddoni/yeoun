@@ -1,6 +1,20 @@
 # 개발 진행 기록
 
-## 현재 상태 — 2026-12-14 필터 목록 정리(F2)와 줌·타이머(D2 일부)
+## 현재 상태 — 2026-12-15 새 질감 2종(F4)과 결과 화면(D4)
+
+- 요청/준비: 사용자가 F4·D4를 요청했다. PR #50 병합 후 clean develop `7f0c596`에서 `feature/texture-aberration-result-screen`으로 진행했다. 새 패키지·권한·네이티브 설정·seed·LUT 변경은 없다.
+- F4 색 번짐(aberration): 중심에서 멀수록 빨강을 바깥, 파랑을 안쪽에서 읽는 가로 색수차. LUT 적용·선명도/부드러움 뒤, 붉은 번짐·빛 번짐 앞의 linear 단계에서 채널 차이만 더한다. 평탄한 면과 무채색 면은 변하지 않고 경계에서만 갈라진다. 최대 100%에서 모서리 기준 긴 변의 약 0.8%.
+- F4 테두리(frame): 짧은 변의 최대 6% 두께의 종이색(0.97) 테두리. 다른 효과와 달리 강도 혼합 **뒤**에 그려 강도와 무관하게 불투명하다. 날짜 도장은 테두리 두께만큼 안쪽으로 옮겨 가려지지 않는다. 사진 크기는 그대로이고 가장자리 내용이 테두리에 덮인다.
+- 설정: `RETRO_AMOUNTS`에 `aberration`, `frame`을 추가해 조절 탭('색 번짐', '테두리'), 설정 키, 내 색감 레시피, 설정 기억, 복구 스냅샷에 함께 반영된다. 모든 필터의 기본값은 0이며 seed에는 넣지 않았다(seed를 바꾸면 LUT 자산 전체가 새 hash로 재생성되기 때문).
+- 버전 결정(검토 필요): renderer `lut-camera-0.6.0`과 spatial `grain-bloom-retro-0.5.0`을 **올리지 않았다.** 두 값이 레시피·설정 기억·복구 fingerprint에 들어 있어 올리면 저장된 사용자 데이터가 전부 호환 불가가 된다. 새 uniform이 0일 때 기존 설정의 계산식이 그대로이므로 기존 버전의 의미가 유지된다고 판단했다. 이전에 저장된 설정에 두 필드가 없으면 0으로 읽고, 그 밖의 필드 누락·범위 오류는 기존처럼 거부한다. 이전 문서의 "효과 추가 시 버전 상승" 관례와 다르므로 원하면 올리고 마이그레이션을 따로 작성한다.
+- D4 결과 화면: 새로 렌더된 사진이 살짝 커지며 나타난다(동작 줄이기에서는 생략). 사진 아래에 실제 적용된 질감을 강한 순서로 최대 4개 칩으로 보여준다(예: 입자 30 · 비네팅 10 · 날짜 도장). 저장이 완료되면 체크 표시와 굵은 문구, 성공 햅틱 한 번(저장된 상태로 복구된 사진에는 울리지 않음). 저장 성공 표시는 기존과 같이 실제 `saved` 단계에서만 나온다. 효과 이름은 `effectSummary.ts` 한 곳에서 조절 탭과 공유한다.
+- 검수 도구: `scripts/render-filter-review.mjs`에 검수 전용 `--texture key=value,...` 옵션을 추가했다.
+- 변경 파일: src/domain/filters/retroControls.ts, cameraSettings.ts, effectSummary.ts(신규), src/rendering/shaders/retro.ts, spatial.ts, src/rendering/adapters/spatialEffects.ts, src/rendering/reference/retro.ts, src/platform/haptics.ts, src/screens/CameraResultScreen.tsx, FilterControls.tsx, scripts/render-filter-review.mjs, tests/unit/effectSummary.test.ts(신규), retroControls.test.ts, cameraSettings.test.ts, cameraMemory.test.ts, tests/integration/spatialEffects.test.ts, 문서 5개.
+- 실제 명령과 결과: `node scripts/render-filter-review.mjs --fixtures <풍경·야간 2장> --filters retro-film,time-summer,retro-travel --max-edge 600`을 옵션 없이, 그리고 `--texture aberration=1,frame=0.6`으로 실행(둘 다 exit 0, SkSL 컴파일 성공). 결과 2장(야간×플래시 필름, 풍경×맑은 여행)을 직접 읽어 테두리가 불투명하고 날짜 도장이 테두리 안쪽에 있으며 색 갈라짐이 가장자리로 갈수록 커지는 것을 확인했다. CanvasKit 소프트웨어 렌더이며 기기·GPU·촬영·JPEG 검증이 아니다. `git diff --check` 통과.
+- **NOT_RUN:** lint/typecheck/Jest(새·수정 테스트 포함)/JS·native build/기기 실행. 미확인: 실기기 미리보기와 저장본의 일치(특히 회전·전면 미러에서 색 번짐 방향), 프레임당 추가 샘플 3회의 성능, 결과 화면 모션·칩 줄바꿈·큰 글자, 성공 햅틱.
+- 다음: 재빌드 후 PR #47~#50과 이번 변경을 함께 기기 확인. 버전 결정에 대한 사용자 의견. 이후 후보 F5, D5와 미룬 D2 항목.
+
+## 이전 기록 — 2026-12-14 필터 목록 정리(F2)와 줌·타이머(D2 일부)
 
 - 요청/준비: 사용자가 D2·F2를 요청했다. PR #49 병합 후 clean develop `3280cc7`에서 `feature/curated-filters-zoom-timer`로 진행했다. 새 패키지·권한·네이티브 설정 변경은 없다.
 - F2 목록 정리: 기본 강도 LUT 거리 비교에서 가장 겹친 `light-spring`(오후 네 시와 6.86), `portrait-peach`(소프트 디카 6.35·우윳빛 아침 8.06), `scene-rain`(엔딩 크레딧 7.04·푸른 새벽 7.88)을 목록에서 뺐다. 선택 가능한 룩은 원본 + 14종이다. 목표였던 12종 안팎보다 많은 것은 수치로 겹침이 분명한 것이 세 개뿐이어서다. seed·LUT·lookVersion·보존 카탈로그는 건드리지 않았다. 세 룩은 계속 렌더링되므로 즐겨찾기, 내 색감 레시피, 설정 기억, 복구 사진이 그대로 동작한다. 은퇴한 룩이 현재 선택돼 있으면 스트립과 선택창 '전체' 끝에 그 항목만 남고 안내 문구가 보인다.

@@ -26,7 +26,8 @@ test.each(RETRO_AMOUNTS)('%s is bounded, participates in request identity, and i
   expect(hasSpatialEffects(next)).toBe(true);
   expect(cameraSettingsKey(next)).not.toBe(cameraSettingsKey(base));
   for (const value of [NaN, Infinity, -0.1, 1.1]) expect(() => copyCameraSettings({ ...base, [control]: value })).toThrow();
-  expect(copyCameraSettings({ ...next, filterId: 'original' })).toMatchObject(NO_RETRO);
+  // The original has its own fixed version; scene-dawn's is no longer the same one.
+  expect(copyCameraSettings({ ...next, filterId: 'original', lookVersion: '0.1.0-draft' })).toMatchObject(NO_RETRO);
 });
 
 test('date stamp uses local calendar time including year wrap; invalid dates are rejected', () => {

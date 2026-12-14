@@ -1,5 +1,6 @@
 import { COLOR_GRADE_SKSL } from './colorGrade.ts';
 import { FLASH_SKSL } from './directFlash.ts';
+import { FILM_EDGE_SKSL } from './filmEdge.ts';
 import { LENS_SKSL } from './lens.ts';
 import { MOUNT_SKSL } from './mount.ts';
 import { RETRO_SKSL } from './retro.ts';
@@ -74,6 +75,7 @@ ${COLOR_GRADE_SKSL}
 ${LENS_SKSL}
 ${MOUNT_SKSL}
 ${FLASH_SKSL}
+${FILM_EDGE_SKSL}
 float hash(float2 cell) {
   cell = clamp(cell, float2(0.0), float2(1599.0));
   float h = mod(cell.x + cell.y * 131.0 + seed * 17.0, 4093.0);
@@ -124,12 +126,13 @@ half4 main(float2 xy) {
     styled = clamp(styled + filteredNoise(normalized) * grainAmplitude * grain * envelope, 0.0, 1.0);
   }
   styled = applyRetro(styled, normalized);
-  if (dateStamp > 0.0) styled = mix(styled, float3(1.0, 0.43, 0.12), stampMask(normalized + max(stampInset(), slideInset())) * 0.95);
+  if (dateStamp > 0.0) styled = mix(styled, stampColorRgb(), stampMask(normalized + max(max(stampInset(), slideInset()), filmEdgeInset()), stampFormat) * 0.95);
   float3 mixed = mix(encoded(linearColor(original)), styled, intensity);
   // After the master mix: a border is paper, not a look, so it stays opaque at any intensity.
   mixed = mix(mixed, float3(0.97), frameMask(normalized));
   mixed = mix(mixed, float3(0.955, 0.945, 0.915), instantMask(normalized)); // warm instant-print paper
   mixed = mix(mixed, slideColor(normalized), slideMask(normalized)); // slide mount
+  mixed = mix(mixed, filmEdgeColor(normalized), filmEdgeMask(normalized)); // 35mm film border
   return half4(fromLinearSrgb(decoded(mixed)) * float(original.a), original.a);
 }
 `;

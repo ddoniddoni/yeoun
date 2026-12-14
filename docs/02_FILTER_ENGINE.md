@@ -1,5 +1,21 @@
 # 02. 필터와 렌더링 계약
 
+## 2026-12-15 필름 테두리와 날짜 도장 형식 (공간 효과에 추가)
+
+`RETRO_AMOUNTS` 끝에 `filmEdge`(0~1, 기본 0, `ADDED_AMOUNTS`), 설정에 `stampFormat`·`stampColor`(정수 0~2, 기본 0, 없으면 0)를 추가했다. uniform은 직광 플래시 뒤 `filmEdge, stampFormat, stampColor`로 총 63 float다(CanvasKit slot 조회로 확인, filmEdge@60, stampFormat@61, stampColor@62). 코드는 `src/rendering/shaders/filmEdge.ts`, 날짜 칸은 `retro.ts`의 `stampCell`/`stampMask`, 형식·색 표는 `src/domain/filters/stampStyle.ts`.
+
+1. 필름 테두리: 긴 변을 필름 진행 방향(u), 짧은 변을 가로 방향(v)으로 둔다. 짧은 변을 `short`라 하면 구멍 띠 `band = 0.13·filmEdge·short`가 긴 변 양쪽, 컷 사이 간격 `gap = 0.025·filmEdge·short`가 짧은 변 양쪽이다. 사진 창은 모서리 반경 `0.01·filmEdge·short`의 둥근 사각형이다. 창 밖은 필름 베이스 (0.075, 0.068, 0.06)이다.
+2. 구멍과 인쇄: 구멍은 띠의 0.55×0.4 크기로 1.5 band 간격이고 중심에 맞춰 반복되며, 색은 (0.93, 0.92, 0.88)이다. 인쇄는 먼 쪽 긴 변의 u = 0.3·long 위치, 글자 높이 0.2 band에 주황 (0.98, 0.52, 0.14)으로 'NN ▶ NNA'를 그린다. 번호는 `mod(floor(seed), 36) + 1`이다. 7세그먼트 숫자를 다시 쓰고 A는 세그먼트 마스크 119이다.
+3. 순서: 마스터 강도 혼합 뒤 프레임·인스턴트·슬라이드 다음, 마지막에 덮는다(종이처럼 강도와 무관). 위치는 굽지 않은 `normalized`를 쓴다.
+4. 날짜 형식: 9칸, 칸 간격 0.7 글자 높이. 칸 코드는 0~5가 yymmdd 숫자, 6 점, 7 빈칸, 8 아포스트로피, 9 없음이다.
+   - 0 `yy.mm.dd`: 8칸, 폭 5.6으로 기존과 같다.
+   - 1 `'yy mm dd`, 2 `mm dd 'yy`: 폭 6.3이다.
+   - 오른쪽 아래 기준점은 기존과 같고, 테두리가 있으면 `max(stampInset, slideInset, filmEdgeInset)`만큼 안으로 옮긴다.
+   - 색은 0 주황 (1, 0.43, 0.12, 기존), 1 노랑 (1, 0.8, 0.22), 2 빨강 (0.95, 0.22, 0.14)이다.
+   - CPU 글자 `stampText`와 셰이더 `stampCell` 표가 같은지 Jest에서 셰이더 함수 본문을 그대로 실행해 확인한다.
+5. 버전·호환: 렌더러·spatial 버전은 유지한다(**HUMAN_REVIEW_PENDING**, 앞선 추가 효과와 같음). 저장 기록에 필드가 없으면 0이다. 새 값이 모두 0일 때 develop과 같은 입력으로 만든 검수 렌더(기본, 날짜 도장 켬, 정사각+슬라이드, 전체+인스턴트)가 바이트 단위로 같았다. 설정 키에 형식·색을 붙여 미리보기 캐시가 구분된다.
+6. 검증: 600px CanvasKit 검수 렌더에서 세로·가로·정사각의 구멍 방향, 인쇄('30 ▶ 30A'), 세 날짜 형식·색이 창 안에 들어오는지 확인했다. 처음에는 인쇄 클립 범위가 좁아 A가 F처럼 잘려서 범위를 넓혔다. 기기 GPU 결과는 NOT_RUN이다.
+
 
 ## 2026-12-15 직광 플래시 (공간 효과에 추가)
 

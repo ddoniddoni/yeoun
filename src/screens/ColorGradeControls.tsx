@@ -16,7 +16,7 @@ const hueColor = (turns: number) => `hsl(${Math.round(turns * 360)}, 62%, 56%)`;
 const HSL_RESET: Partial<ColorGradeControls> = Object.fromEntries(HSL_BANDS.flatMap(band =>
   HSL_CHANNELS.map(channel => [`${band}${channel}`, 0])));
 
-function Segments<T extends string>({ label, options, value, disabled, accent, wash, onChange }: {
+export function Segments<T extends string>({ label, options, value, disabled, accent, wash, onChange }: {
   label: string; options: readonly (readonly [T, string])[]; value: T; disabled: boolean; accent: string; wash: string; onChange(value: T): void;
 }) {
   const styles = useStyles();

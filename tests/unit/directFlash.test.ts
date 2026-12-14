@@ -35,7 +35,7 @@ test('an unlit black backdrop sinks, a sunlit sky gets little flash, and the lig
   expect(() => flashLook(black, centre, w, h, 1.2)).toThrow();
 });
 
-test('the flash amount reads as off when absent, turns on the spatial pass and takes the last uniform slot', () => {
+test('the flash amount reads as off when absent, turns on the spatial pass and precedes the film-edge slots', () => {
   expect(ADDED_AMOUNTS).toContain('directFlash');
   const stored: Record<string, unknown> = { ...cameraSettings('retro-film') };
   delete stored.directFlash;
@@ -45,7 +45,7 @@ test('the flash amount reads as off when absent, turns on the spatial pass and t
   expect(hasSpatialEffects(plain)).toBe(false);
   expect(hasSpatialEffects({ ...plain, directFlash: 0.4 })).toBe(true);
   expect(textureSummary({ ...plain, directFlash: 0.4 })).toEqual(['직광 플래시 40']);
-  expect(SPATIAL_SKSL.lastIndexOf('uniform ')).toBe(SPATIAL_SKSL.indexOf('uniform float directFlash;'));
+  expect(SPATIAL_SKSL.indexOf('uniform float filmEdge;')).toBeGreaterThan(SPATIAL_SKSL.indexOf('uniform float directFlash;'));
   // Scene light: applied to the photo at the lens position, before halation, bloom and the paper borders.
   expect(SPATIAL_SKSL).toContain('float3 linear = flashLook(toneLinear(');
   expect(SPATIAL_SKSL.indexOf('flashLook(toneLinear(')).toBeLessThan(SPATIAL_SKSL.indexOf('if (halation > 0.0)'));

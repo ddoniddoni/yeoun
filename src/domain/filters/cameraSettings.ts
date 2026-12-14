@@ -3,6 +3,7 @@ import type { RenderSettings } from './types';
 import { ADDED_AMOUNTS, NO_RETRO, NO_TONE, RETRO_AMOUNTS, TONE_ADJUSTMENTS, type RetroControls, type ToneControls } from './retroControls';
 import { isRetainedLook } from './retainedLooks';
 import { COLOR_GRADE_KEYS, NO_GRADE, copyColorGrade, type ColorGradeControls } from './colorGrade';
+import { STAMP_COLORS, STAMP_FORMATS, stampChoice } from './stampStyle';
 
 export const CAMERA_RENDER_VERSION = 'lut-camera-0.6.0';
 export const CAMERA_FILTERS = [
@@ -82,7 +83,9 @@ export function copyCameraSettings(input: CameraSettings): CameraSettings {
     vignette: input.vignette, halation: input.halation, sharpness: input.sharpness, softness: input.softness,
     digitalNoise: input.digitalNoise, lightLeak: input.lightLeak, dust: input.dust,
     aberration: amount('aberration'), frame: amount('frame'), instant: amount('instant'),
-    fisheye: amount('fisheye'), edgeBlur: amount('edgeBlur'), prism: amount('prism'), slide: amount('slide'), directFlash: amount('directFlash'), dateStamp: input.dateStamp,
+    fisheye: amount('fisheye'), edgeBlur: amount('edgeBlur'), prism: amount('prism'), slide: amount('slide'), directFlash: amount('directFlash'), filmEdge: amount('filmEdge'), dateStamp: input.dateStamp,
+    // Stamp shape and colour came later: absent means the original orange yy.mm.dd.
+    stampFormat: stampChoice(input.stampFormat, STAMP_FORMATS.length), stampColor: stampChoice(input.stampColor, STAMP_COLORS.length),
   };
   return Object.freeze({ filterId: input.filterId, lookVersion: input.lookVersion,
     engineVersion: input.engineVersion, rendererVersion: input.rendererVersion,
@@ -99,5 +102,5 @@ export function cameraSettings(filterId: CameraFilterId, intensity?: number): Ca
 }
 
 export function cameraSettingsKey(settings: CameraSettings): string {
-  return `${settings.rendererVersion}/${settings.engineVersion}/${settings.lookVersion}/${settings.filterId}/${settings.intensity}/${settings.grain}/${settings.bloom}/${RETRO_AMOUNTS.map(control => settings[control]).join('/')}/${TONE_ADJUSTMENTS.map(control => settings[control]).join('/')}/${settings.dateStamp}/${COLOR_GRADE_KEYS.map(key => settings[key]).join('/')}`;
+  return `${settings.rendererVersion}/${settings.engineVersion}/${settings.lookVersion}/${settings.filterId}/${settings.intensity}/${settings.grain}/${settings.bloom}/${RETRO_AMOUNTS.map(control => settings[control]).join('/')}/${TONE_ADJUSTMENTS.map(control => settings[control]).join('/')}/${settings.dateStamp}/${COLOR_GRADE_KEYS.map(key => settings[key]).join('/')}/${settings.stampFormat}/${settings.stampColor}`;
 }

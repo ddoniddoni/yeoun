@@ -142,6 +142,17 @@ float stampBox(float2 p, float2 center, float2 extent, float aa) {
   float2 d = abs(p - center) - extent;
   return 1.0 - smoothstep(-aa, aa, max(d.x, d.y));
 }
+float segmentMask(float2 p, float mask, float aa) {
+  float result = 0.0;
+  result = max(result, mod(floor(mask), 2.0) * stampBox(p, float2(0.28, 0.08), float2(0.18, 0.035), aa));
+  result = max(result, mod(floor(mask/2.0), 2.0) * stampBox(p, float2(0.49, 0.29), float2(0.035, 0.16), aa));
+  result = max(result, mod(floor(mask/4.0), 2.0) * stampBox(p, float2(0.49, 0.71), float2(0.035, 0.16), aa));
+  result = max(result, mod(floor(mask/8.0), 2.0) * stampBox(p, float2(0.28, 0.92), float2(0.18, 0.035), aa));
+  result = max(result, mod(floor(mask/16.0), 2.0) * stampBox(p, float2(0.07, 0.71), float2(0.035, 0.16), aa));
+  result = max(result, mod(floor(mask/32.0), 2.0) * stampBox(p, float2(0.07, 0.29), float2(0.035, 0.16), aa));
+  result = max(result, mod(floor(mask/64.0), 2.0) * stampBox(p, float2(0.28, 0.5), float2(0.18, 0.035), aa));
+  return result;
+}
 float digitMask(float2 p, float digit, float aa) {
   // Seven-segment a,b,c,d,e,f,g masks for 0..9. Arithmetic avoids backend bitwise differences.
   float mask = 63.0;
@@ -155,28 +166,31 @@ float digitMask(float2 p, float digit, float aa) {
   else if (digit < 7.5) mask = 7.0;
   else if (digit < 8.5) mask = 127.0;
   else mask = 111.0;
-  float result = 0.0;
-  result = max(result, mod(floor(mask), 2.0) * stampBox(p, float2(0.28, 0.08), float2(0.18, 0.035), aa));
-  result = max(result, mod(floor(mask/2.0), 2.0) * stampBox(p, float2(0.49, 0.29), float2(0.035, 0.16), aa));
-  result = max(result, mod(floor(mask/4.0), 2.0) * stampBox(p, float2(0.49, 0.71), float2(0.035, 0.16), aa));
-  result = max(result, mod(floor(mask/8.0), 2.0) * stampBox(p, float2(0.28, 0.92), float2(0.18, 0.035), aa));
-  result = max(result, mod(floor(mask/16.0), 2.0) * stampBox(p, float2(0.07, 0.71), float2(0.035, 0.16), aa));
-  result = max(result, mod(floor(mask/32.0), 2.0) * stampBox(p, float2(0.07, 0.29), float2(0.035, 0.16), aa));
-  result = max(result, mod(floor(mask/64.0), 2.0) * stampBox(p, float2(0.28, 0.5), float2(0.18, 0.035), aa));
-  return result;
+  return segmentMask(p, mask, aa);
 }
-float stampMask(float2 p) {
+// What each of the nine stamp cells shows: 0..5 a digit of yymmdd, 6 a dot, 7 a space, 8 an apostrophe,
+// 9 nothing. Format 0 is the original yy.mm.dd in eight cells; 1 is 'yy mm dd; 2 is mm dd 'yy.
+int stampCell(float format, int i) {
+  if (format < 0.5) return i == 2 || i == 5 ? 6 : i == 8 ? 9 : i - (i > 2 ? 1 : 0) - (i > 5 ? 1 : 0);
+  if (format < 1.5) return i == 0 ? 8 : i == 3 || i == 6 ? 7 : i - 1 - (i > 3 ? 1 : 0) - (i > 6 ? 1 : 0);
+  return i == 2 || i == 5 ? 7 : i == 6 ? 8 : i < 2 ? i + 2 : i < 5 ? i + 1 : i - 7;
+}
+float stampMask(float2 p, float format) {
   float height = min(size.x, size.y) * 0.032;
-  float2 local = (p - float2(size.x * 0.96 - height * 5.6, size.y * 0.95 - height)) / height;
-  if (local.x < -0.1 || local.x > 5.6 || local.y < -0.1 || local.y > 1.1) return 0.0;
+  float width = format < 0.5 ? 5.6 : 6.3;
+  float2 local = (p - float2(size.x * 0.96 - height * width, size.y * 0.95 - height)) / height;
+  if (local.x < -0.1 || local.x > width || local.y < -0.1 || local.y > 1.1) return 0.0;
   float result = 0.0;
   float aa = 0.6 / height;
-  for (int i = 0; i < 8; ++i) {
+  for (int i = 0; i < 9; ++i) {
     float2 q = local - float2(float(i) * 0.7, 0.0);
-    if (i == 2 || i == 5) {
+    int cell = stampCell(format, i);
+    if (cell == 6) {
       result = max(result, stampBox(q, float2(0.28, 0.9), float2(0.045), aa));
-    } else {
-      int index = i - (i > 2 ? 1 : 0) - (i > 5 ? 1 : 0);
+    } else if (cell == 8) {
+      result = max(result, stampBox(q, float2(0.3, 0.14), float2(0.035, 0.11), aa));
+    } else if (cell < 6) {
+      int index = cell;
       // pow is approximate in shader backends: pow(10, 1) can turn
       // 261030 / 10 into a quotient above 26104 on the software raster path.
       // Exact decimal divisors keep integer date extraction independent of pow.

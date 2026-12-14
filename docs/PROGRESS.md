@@ -1,6 +1,17 @@
 # 개발 진행 기록
 
-## 현재 상태 — 2026-12-15 직광 플래시
+## 현재 상태 — 2026-12-15 네컷 스트립
+
+- 요청: 사용자가 재비교 후보 중 네컷 스트립을 요청했다. develop `63bc36c`에서 `feature/photo-strip`으로 진행했다. 새 패키지·권한·네이티브 변경·셰이더·renderer/spatial 버전 변경 없음.
+- 동작: 비율 '네컷'. 정사각 뷰파인더, 셔터 한 번에 3초(또는 타이머 간격)마다 자동 네 컷, 담은 컷 썸네일 띠와 '네컷 k/4' 배지, 카운트다운 중 셔터로 멈춤·이어 찍기. 네 정사각 컷을 따뜻한 흰 종이 위 세로 스트립으로 붙이고(1,200만 화소 이하) 필터·날짜는 스트립 전체에 한 번.
+- 구조: 컨트롤러 보관 컷을 배열로 일반화(`holdShot(…, total)`, 상태 `heldShots`, `combine(drafts[], snapshot)`), 스트립 합치기는 한 장씩 디코드·해제. 상세는 `docs/03_TECHNICAL_SPEC.md`.
+- 변경 파일: src/domain/capture/aspect.ts, controller.ts, src/rendering/reference/photoStrip.ts(신규), halfFrame.ts(`crop43` 공개), src/rendering/adapters/doubleExposure.ts(`joinPhotoStripJpegs`, `combineExposures` 일반화), src/platform/files/drafts.ts, src/screens/M0CameraScreen.tsx, 테스트 5개(photoStrip 신규, controller, orientation, recoveryStore, halfSlide), 문서 5개.
+- 실제 명령과 결과: `npm run typecheck`(`tsc --noEmit -p .`) 오류 12개(기존과 동일). `npm test -- --runInBand`(`jest --runInBand`) 630개 중 36개 실패, 실패 목록이 직전 실행과 완전히 같다(새 테스트 5개 통과; 이중 노출 테스트는 새 상태 필드·API 이름에 맞춰 갱신). 데스크톱 CanvasKit 대체 합치기(같은 `photoStripLayout`·배치·그리기 순서)로 사진 네 장을 붙이고 `render-filter-review.mjs --full --texture dateStamp=1,vignette=0.3`으로 필름·디카 룩을 확인(`artifacts/local/strip-review/`, git 제외). 첫 배치 계산이 반올림으로 1,200만 화소를 7,905화소 넘는 것을 테스트로 발견해 고쳤다.
+- 알려진 한계: 필터가 스트립 전체에 적용되어 필름 룩에서 종이가 회색빛으로 물들고 비네팅이 종이 끝을 어둡게 한다(하프의 사이 띠와 같은 구조). 다음 후보로 기록.
+- 미확인(NOT_RUN): 기기에서 자동 연속 촬영·Skia 합치기(실제 `joinPhotoStripJpegs`는 기기에서만 실행), 12MP 네 장 메모리, lint, 빌드.
+- 다음 후보(자동 시작 안 함): 내 색감 공유 코드, 필름 테두리·날짜 형식, 볼륨 버튼 셔터, 스트립 종이를 필터에서 제외, 음식 수평 안내(센서 패키지 승인 필요).
+
+## 이전 기록 — 2026-12-15 직광 플래시
 
 - 요청: 사용자가 경쟁 앱 재비교(`docs/01_PRODUCT_DESIGN.md` '경쟁 앱 재비교')를 요청한 뒤 1순위인 디카 직광 플래시 룩을 요청했다. develop `91f23de`에서 `feature/flash-look`으로 진행했다. 새 패키지·권한·네이티브 변경·renderer/spatial 버전 변경 없음.
 - 동작: 질감 탭 '프리즘' 다음에 '직광 플래시'. 가운데는 밝고 평평하게, 가장자리와 검은 배경은 빠르게 어둡게, 색은 차갑게, 밝은 부분은 하얗게. 실제 플래시는 터뜨리지 않는다. 수식은 `docs/02_FILTER_ENGINE.md`.

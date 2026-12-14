@@ -2,7 +2,7 @@ import { cameraSettings, copyCameraSettings } from '../../src/domain/filters/cam
 import { textureSummary } from '../../src/domain/filters/effectSummary';
 import { ADDED_AMOUNTS, NO_RETRO, hasSpatialEffects } from '../../src/domain/filters/retroControls';
 import { NO_GRADE } from '../../src/domain/filters/colorGrade';
-import { aspectLabel, isPairAspect } from '../../src/domain/capture/aspect';
+import { aspectLabel, shotCount } from '../../src/domain/capture/aspect';
 import { HALF_FRAME_GAP, halfFrameLayout } from '../../src/rendering/reference/halfFrame';
 import { spatialGeometry } from '../../src/rendering/reference/spatialGeometry';
 import { MOUNT_SKSL } from '../../src/rendering/shaders/mount';
@@ -40,8 +40,8 @@ test('landscape pairs stack; a small pair is not upscaled; a differently shaped 
   expect(() => halfFrameLayout({ width: 0, height: 10 }, { width: 10, height: 10 })).toThrow();
 });
 
-test('half is a pair aspect labelled for the button; full geometry keeps the whole oriented picture', () => {
-  expect(isPairAspect('half')).toBe(true); expect(isPairAspect('1:1')).toBe(false); expect(isPairAspect(undefined)).toBe(false);
+test('half takes two shots, labelled for the button; full geometry keeps the whole oriented picture', () => {
+  expect(shotCount('half')).toBe(2); expect(shotCount('1:1')).toBe(1); expect(shotCount(undefined)).toBe(1);
   expect(aspectLabel('half')).toBe('하프'); expect(aspectLabel('3:4')).toBe('3:4');
   // A side-by-side pair is wider than 4:3; the camera crop would cut it, full framing keeps it.
   expect(spatialGeometry(3070, 2015, [1, 0, 0, 1, 0, 0])).toMatchObject({ width: 2686, height: 2015 });

@@ -1,6 +1,6 @@
 import { Directory, File, Paths } from 'expo-file-system';
 const root = new Directory(Paths.cache, 'yeoun-m0');
-export type DraftFileName = 'source.jpg' | 'filtered.jpg' | `filtered-${number}.jpg` | 'comparison-original.jpg' | 'double-exposure.jpg' | 'half-frame.jpg';
+export type DraftFileName = 'source.jpg' | 'filtered.jpg' | `filtered-${number}.jpg` | 'comparison-original.jpg' | 'double-exposure.jpg' | 'half-frame.jpg' | 'photo-strip.jpg';
 export function draftFile(id: string, name: DraftFileName): File {
   const directory = new Directory(root, id);
   directory.create({ intermediates: true, idempotent: true });

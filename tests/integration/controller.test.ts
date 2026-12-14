@@ -360,7 +360,7 @@ describe('double exposure', () => {
   const ghost: Output = { ...original, uri: 'file:///a/comparison-original.jpg' };
   function doubleSetup() {
     const context = setup();
-    context.ports.combine = jest.fn<Promise<Draft>, [Draft, Draft, Snapshot]>().mockResolvedValue(blended);
+    context.ports.combine = jest.fn<Promise<Draft>, [readonly Draft[], Snapshot]>().mockResolvedValue(blended);
     context.ports.capture.mockResolvedValueOnce(first).mockResolvedValueOnce(second);
     context.ports.renderOriginal.mockResolvedValueOnce(ghost);
     return context;
@@ -368,22 +368,22 @@ describe('double exposure', () => {
 
   test('the first shot is held with an unfiltered guide; the camera stays idle and nothing is rendered or saved', async () => {
     const { controller, ports, states } = doubleSetup();
-    await controller.captureFirstExposure(cameraSettings('retro-film'), 'back', 5);
-    expect(controller.state).toEqual({ phase: 'idle', exposure: ghost });
+    await controller.holdShot(cameraSettings('retro-film'), 'back', 5);
+    expect(controller.state).toEqual({ phase: 'idle', exposure: ghost, heldShots: [ghost] });
     expect(states.map(state => state.phase)).toEqual(['capturing', 'idle']);
     expect(ports.renderOriginal).toHaveBeenCalledWith(first, expect.objectContaining({ grainSeed: 5 }));
     expect(ports.render).not.toHaveBeenCalled(); expect(ports.save).not.toHaveBeenCalled();
     // A second first-shot request is ignored while one is held.
-    await controller.captureFirstExposure(cameraSettings('retro-film'), 'back', 5);
+    await controller.holdShot(cameraSettings('retro-film'), 'back', 5);
     expect(ports.capture).toHaveBeenCalledTimes(1);
   });
 
   test('the second shot blends onto the first, and only the blend is filtered, kept and cleaned up', async () => {
     const { controller, ports } = doubleSetup();
-    await controller.captureFirstExposure(cameraSettings('retro-film'), 'back', 5);
+    await controller.holdShot(cameraSettings('retro-film'), 'back', 5);
     await controller.capture(cameraSettings('scene-noir'), 'front', 9);
     const snapshot = ports.capture.mock.calls[1]![0];
-    expect(ports.combine).toHaveBeenCalledWith(first, second, snapshot);
+    expect(ports.combine).toHaveBeenCalledWith([first, second], snapshot);
     expect(ports.render).toHaveBeenCalledWith(blended, snapshot, undefined);
     expect(snapshot).toMatchObject({ position: 'front', grainSeed: 9, settings: { filterId: 'scene-noir' } });
     expect(ports.remove.mock.calls.map(([uri]) => uri).sort()).toEqual([first.sourceUri, second.sourceUri, ghost.uri].sort());
@@ -396,14 +396,14 @@ describe('double exposure', () => {
 
   test('releasing or discarding the held shot removes it; a blend failure removes both shots', async () => {
     const released = doubleSetup();
-    await released.controller.captureFirstExposure(cameraSettings('retro-film'), 'back');
+    await released.controller.holdShot(cameraSettings('retro-film'), 'back');
     await released.controller.releaseExposure();
     expect(released.controller.state).toEqual({ phase: 'idle' });
     expect(released.ports.remove.mock.calls.map(([uri]) => uri).sort()).toEqual([first.sourceUri, ghost.uri].sort());
 
     const failed = doubleSetup();
     jest.mocked(failed.ports.combine!).mockRejectedValueOnce(new Error('GPU'));
-    await failed.controller.captureFirstExposure(cameraSettings('retro-film'), 'back');
+    await failed.controller.holdShot(cameraSettings('retro-film'), 'back');
     await failed.controller.capture(cameraSettings('retro-film'), 'back');
     expect(failed.controller.state).toMatchObject({ phase: 'failed' }); expect(failed.controller.state.canRetryRender).toBeFalsy();
     expect(failed.controller.state.exposure).toBeUndefined();
@@ -415,14 +415,14 @@ describe('double exposure', () => {
     const { controller, ports } = doubleSetup();
     const shot = deferred<Draft>();
     ports.capture.mockReset().mockReturnValueOnce(shot.promise);
-    const pending = controller.captureFirstExposure(cameraSettings('retro-film'), 'back');
+    const pending = controller.holdShot(cameraSettings('retro-film'), 'back');
     controller.interrupt(); shot.resolve(first); await pending;
     expect(controller.state).toEqual({ phase: 'cancelled' });
     expect(ports.renderOriginal).not.toHaveBeenCalled();
     expect(ports.remove).toHaveBeenCalledWith(first.sourceUri);
 
     const plain = setup();
-    await plain.controller.captureFirstExposure(cameraSettings('retro-film'), 'back');
+    await plain.controller.holdShot(cameraSettings('retro-film'), 'back');
     expect(plain.ports.capture).not.toHaveBeenCalled();
     expect(plain.controller.state).toEqual({ phase: 'idle' });
   });
@@ -430,7 +430,7 @@ describe('double exposure', () => {
   test('a failed first shot reports on the camera without leaving a held photo', async () => {
     const { controller, ports } = doubleSetup();
     ports.renderOriginal.mockReset().mockRejectedValueOnce(new Error('GPU'));
-    await controller.captureFirstExposure(cameraSettings('retro-film'), 'back');
+    await controller.holdShot(cameraSettings('retro-film'), 'back');
     expect(controller.state).toMatchObject({ phase: 'idle', message: expect.stringContaining('첫 번째 컷') });
     expect(controller.state.exposure).toBeUndefined();
     expect(ports.remove).toHaveBeenCalledWith(first.sourceUri);
@@ -456,16 +456,67 @@ test('a half-frame pair holds the first shot and joins it with the second; the j
   const first: Draft = { ...draft, sourceUri: 'file:///a/source.jpg' };
   const second: Draft = { ...draft, sourceUri: 'file:///b/source.jpg' };
   const joined: Draft = { sourceUri: 'file:///b/half-frame.jpg', width: 3070, height: 2015, orientation: 'up', mirrored: false };
-  context.ports.combine = jest.fn<Promise<Draft>, [Draft, Draft, Snapshot]>().mockResolvedValue(joined);
+  context.ports.combine = jest.fn<Promise<Draft>, [readonly Draft[], Snapshot]>().mockResolvedValue(joined);
   context.ports.capture.mockResolvedValueOnce(first).mockResolvedValueOnce(second);
   const { controller, ports } = context;
-  await controller.captureFirstExposure(cameraSettings('retro-film'), 'back', 4);
+  await controller.holdShot(cameraSettings('retro-film'), 'back', 4);
   expect(controller.state.exposure).toBeDefined();
   await controller.capture(cameraSettings('retro-film'), 'back', 4, 'off', undefined, 'half');
   const snapshot = ports.capture.mock.calls[1]![0];
   expect(snapshot).toMatchObject({ aspect: 'half' });
-  expect(ports.combine).toHaveBeenCalledWith(first, second, snapshot);
+  expect(ports.combine).toHaveBeenCalledWith([first, second], snapshot);
   expect(ports.render).toHaveBeenCalledWith(joined, snapshot, undefined);
+});
+
+test('a strip holds three shots, joins all four in order and owns every working file', async () => {
+  const context = setup();
+  const shots = [1, 2, 3, 4].map(n => ({ ...draft, sourceUri: `file:///${n}/source.jpg` }) as Draft);
+  const ghosts = [1, 2, 3].map(n => ({ ...original, uri: `file:///${n}/comparison-original.jpg` }) as Output);
+  const joined: Draft = { sourceUri: 'file:///4/photo-strip.jpg', width: 1728, height: 6942, orientation: 'up', mirrored: false };
+  context.ports.combine = jest.fn<Promise<Draft>, [readonly Draft[], Snapshot]>().mockResolvedValue(joined);
+  for (const shot of shots) context.ports.capture.mockResolvedValueOnce(shot);
+  for (const ghost of ghosts) context.ports.renderOriginal.mockResolvedValueOnce(ghost);
+  const { controller, ports } = context;
+  for (let n = 0; n < 3; n++) await controller.holdShot(cameraSettings('retro-film'), 'front', 4, 'off', undefined, 4);
+  expect(controller.state.heldShots).toEqual(ghosts);
+  expect(controller.state.exposure).toBe(ghosts[2]);
+  // A fourth hold would leave nothing to join: ignored.
+  await controller.holdShot(cameraSettings('retro-film'), 'front', 4, 'off', undefined, 4);
+  expect(ports.capture).toHaveBeenCalledTimes(3);
+  await controller.capture(cameraSettings('scene-noir'), 'front', 9, 'off', undefined, 'strip');
+  const snapshot = ports.capture.mock.calls[3]![0];
+  expect(snapshot).toMatchObject({ aspect: 'strip', settings: { filterId: 'scene-noir' } });
+  expect(ports.combine).toHaveBeenCalledWith(shots, snapshot);
+  expect(ports.render).toHaveBeenCalledWith(joined, snapshot, undefined);
+  expect(ports.remove.mock.calls.map(([uri]) => uri).sort()).toEqual([...shots.map(shot => shot.sourceUri), ...ghosts.map(ghost => ghost.uri)].sort());
+  expect(controller.state.heldShots).toBeUndefined();
+});
+
+test('releasing a strip part-way removes every held shot; a failed join removes all four', async () => {
+  const shots = [1, 2, 3, 4].map(n => ({ ...draft, sourceUri: `file:///${n}/source.jpg` }) as Draft);
+  const ghosts = [1, 2, 3].map(n => ({ ...original, uri: `file:///${n}/comparison-original.jpg` }) as Output);
+  const strip = () => {
+    const context = setup();
+    context.ports.combine = jest.fn<Promise<Draft>, [readonly Draft[], Snapshot]>().mockRejectedValue(new Error('GPU'));
+    for (const shot of shots) context.ports.capture.mockResolvedValueOnce(shot);
+    for (const ghost of ghosts) context.ports.renderOriginal.mockResolvedValueOnce(ghost);
+    return context;
+  };
+  const released = strip();
+  await released.controller.holdShot(cameraSettings('retro-film'), 'back', 1, 'off', undefined, 4);
+  await released.controller.holdShot(cameraSettings('retro-film'), 'back', 1, 'off', undefined, 4);
+  await released.controller.releaseExposure();
+  expect(released.controller.state).toEqual({ phase: 'idle' });
+  expect(released.ports.remove.mock.calls.map(([uri]) => uri).sort())
+    .toEqual([shots[0]!.sourceUri, shots[1]!.sourceUri, ghosts[0]!.uri, ghosts[1]!.uri].sort());
+
+  const failed = strip();
+  for (let n = 0; n < 3; n++) await failed.controller.holdShot(cameraSettings('retro-film'), 'back', 1, 'off', undefined, 4);
+  await failed.controller.capture(cameraSettings('retro-film'), 'back', 1, 'off', undefined, 'strip');
+  expect(failed.controller.state).toMatchObject({ phase: 'failed', message: expect.stringContaining('합치지 못했어요') });
+  expect(failed.ports.render).not.toHaveBeenCalled();
+  expect(failed.ports.remove.mock.calls.map(([uri]) => uri).sort())
+    .toEqual([...shots.map(shot => shot.sourceUri), ...ghosts.map(ghost => ghost.uri)].sort());
 });
 
 describe('film roll capture', () => {
@@ -505,8 +556,8 @@ describe('film roll capture', () => {
 
     const blended: Draft = { ...draft, sourceUri: 'file:///b/double-exposure.jpg' };
     const double = setup();
-    double.ports.combine = jest.fn<Promise<Draft>, [Draft, Draft, Snapshot]>().mockResolvedValue(blended);
-    await double.controller.captureFirstExposure(cameraSettings('retro-film'), 'back');
+    double.ports.combine = jest.fn<Promise<Draft>, [readonly Draft[], Snapshot]>().mockResolvedValue(blended);
+    await double.controller.holdShot(cameraSettings('retro-film'), 'back');
     expect(await double.controller.captureToRoll(cameraSettings('retro-film'), 'back', 4, 'off', undefined, '3:4', keep)).toBe(true);
     expect(double.ports.render.mock.calls[0]![0]).toBe(blended);
     expect(double.controller.state.exposure).toBeUndefined();

@@ -1,6 +1,18 @@
 # 개발 진행 기록
 
-## 현재 상태 — 2026-12-15 보정 4종(F5)과 브랜드 워드마크(D5 일부)
+## 현재 상태 — 2026-12-15 typecheck·Jest 첫 실행과 테스트 수정
+
+- 요청: 사용자가 typecheck와 Jest 실행을 요청했다(2026-10-27의 검사 보류 지시 중 이 두 가지를 해제). lint, 검증 CLI, JS/native 빌드는 요청되지 않아 계속 **NOT_RUN**이다.
+- 실행 환경: Node v26.4.0, develop `490a4cb`(PR #47~#52 병합 상태). 비교 기준은 이번 고도화 작업 직전 커밋 `9df7c5b`(PR #46 병합)를 임시 worktree에 꺼내 같은 node_modules로 실행했다.
+- `npm run typecheck` 결과: 오류 13개, 모두 테스트 파일이며 `src/`에는 없다. 12개(cameraLut 8, lutSkia 1, renderResources 3의 mock 형변환 TS2352)는 기준 커밋에도 똑같이 있다. 1개(`filterSeed.test.ts`의 defaults 대입)는 F3에서 모든 seed 룩에 질감 기본값을 넣으며 생긴 것으로 형변환을 추가해 고쳤다. 수정 후 12개(기준과 동일).
+- `npm test -- --runInBand` 결과: 52 suites 중 9 실패, 558 tests 중 43 실패. 기준 커밋은 49 suites 중 8 실패, 521 tests 중 34 실패였고 실패 테스트 이름 34개가 그대로 겹친다. 새로 생긴 9개는 모두 `retroControls.test.ts`의 `test.each(RETRO_AMOUNTS)`로, F1에서 `scene-dawn`의 lookVersion을 올린 뒤 그 설정을 `original`로 바꾸는 마지막 단언이 버전 불일치로 던진 것이다. 테스트가 원본의 고정 버전을 명시하도록 고쳤다. 제품 코드 결함은 아니다.
+- 수정 후 재실행: typecheck 오류 12개, Jest 52 suites 중 8 실패 / 558 tests 중 34 실패 / 524 통과. 실패 목록이 기준 커밋과 완전히 같다(새 실패 0, 새로 고쳐진 것 0). 이번 고도화에서 추가한 zoom, filterNavigation, effectSummary, cameraSettings, cameraMemory, colorReference, recipes, lutManifest, spatialEffects 테스트는 통과한다.
+- 기존부터 있던 실패 34개(미수정): lutSampling·lutAssets·lutLoader 약 25개 — 대부분 5초 제한 초과(`Exceeded timeout` 40회 기록). sharePhoto·recipesRepository 등 — `await import()`가 Jest에서 `--experimental-vm-modules` 없이 호출됨(12회 기록). sharedPhotos — `jest.mock` factory 안의 타입 선언으로 suite 실행 실패. controller 2·photoImportController 1 — 호출 인자/순서 단언 불일치. Node 26과 현재 Jest 설정의 조합 문제일 가능성이 있으나 원인을 확정하지 않았다.
+- 변경 파일: tests/unit/retroControls.test.ts, tests/unit/filterSeed.test.ts, docs/PROGRESS.md.
+- 여전히 미검증: 기기 실행 전부(PR #47~#52), lint, 빌드. Jest 통과는 mock 기반이며 실제 촬영·GPU 검증이 아니다.
+- 다음: 기존 실패 34개와 타입 오류 12개를 고칠지 결정. 재빌드 후 기기 확인.
+
+## 이전 기록 — 2026-12-15 보정 4종(F5)과 브랜드 워드마크(D5 일부)
 
 - 요청/준비: 사용자가 F5·D5를 요청했다. PR #51 병합 후 clean develop `e26120a`에서 `feature/adjustments-brand`로 진행했다. 새 패키지·권한·네이티브 설정·seed·LUT 변경은 없다.
 - F5 보정: 밝기·대비·채도·온도 4종을 -100~+100(0 = 그대로)으로 조절한다. 조절 탭에서 강도 바로 뒤에 있고 10 단위로 움직이며 막대는 가운데에서 양쪽으로 채워진다. 내 색감·설정 기억·복구 스냅샷·결과 화면 칩(예: 밝기 +20)에 반영된다. 초기화하면 0으로 돌아간다.

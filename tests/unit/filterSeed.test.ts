@@ -68,7 +68,8 @@ test.each(['intensity', 'grain', 'bloom'] as const)('enforces the normalized %s 
 test('accepts inclusive numeric bounds and an empty hue band list', () => {
   const input = copySeed();
   const filter = input.filters[0]!;
-  filter.defaults = { intensity: 0, grain: 1, bloom: 0 };
+  // Every seed look now carries texture defaults, so the minimal shape needs a cast.
+  filter.defaults = { intensity: 0, grain: 1, bloom: 0 } as typeof filter.defaults;
   filter.authoring.exposureEv = -1;
   filter.authoring.saturation = 2;
   filter.authoring.shadowTintRgb = [-0.1, 0, 0.1];

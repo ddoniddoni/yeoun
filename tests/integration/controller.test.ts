@@ -451,6 +451,23 @@ test('a square shot records its aspect; 3:4 shots and double-exposure guides do 
   expect(ports.capture.mock.calls[1]![0]).not.toHaveProperty('aspect');
 });
 
+test('a half-frame pair holds the first shot and joins it with the second; the joined source carries the half aspect', async () => {
+  const context = setup();
+  const first: Draft = { ...draft, sourceUri: 'file:///a/source.jpg' };
+  const second: Draft = { ...draft, sourceUri: 'file:///b/source.jpg' };
+  const joined: Draft = { sourceUri: 'file:///b/half-frame.jpg', width: 3070, height: 2015, orientation: 'up', mirrored: false };
+  context.ports.combine = jest.fn<Promise<Draft>, [Draft, Draft, Snapshot]>().mockResolvedValue(joined);
+  context.ports.capture.mockResolvedValueOnce(first).mockResolvedValueOnce(second);
+  const { controller, ports } = context;
+  await controller.captureFirstExposure(cameraSettings('retro-film'), 'back', 4);
+  expect(controller.state.exposure).toBeDefined();
+  await controller.capture(cameraSettings('retro-film'), 'back', 4, 'off', undefined, 'half');
+  const snapshot = ports.capture.mock.calls[1]![0];
+  expect(snapshot).toMatchObject({ aspect: 'half' });
+  expect(ports.combine).toHaveBeenCalledWith(first, second, snapshot);
+  expect(ports.render).toHaveBeenCalledWith(joined, snapshot, undefined);
+});
+
 describe('film roll capture', () => {
   test('the filtered shot goes to the roll, every working file is removed and no result opens', async () => {
     const { controller, ports, states } = setup();

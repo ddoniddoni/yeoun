@@ -82,7 +82,7 @@ export function copyCameraSettings(input: CameraSettings): CameraSettings {
     vignette: input.vignette, halation: input.halation, sharpness: input.sharpness, softness: input.softness,
     digitalNoise: input.digitalNoise, lightLeak: input.lightLeak, dust: input.dust,
     aberration: amount('aberration'), frame: amount('frame'), instant: amount('instant'),
-    fisheye: amount('fisheye'), edgeBlur: amount('edgeBlur'), prism: amount('prism'), dateStamp: input.dateStamp,
+    fisheye: amount('fisheye'), edgeBlur: amount('edgeBlur'), prism: amount('prism'), slide: amount('slide'), dateStamp: input.dateStamp,
   };
   return Object.freeze({ filterId: input.filterId, lookVersion: input.lookVersion,
     engineVersion: input.engineVersion, rendererVersion: input.rendererVersion,

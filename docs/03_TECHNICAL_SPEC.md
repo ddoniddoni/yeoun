@@ -1,5 +1,16 @@
 # 03. 기술 설계와 구현 계약
 
+
+## 2026-12-15 하프 프레임 — 합치기와 파일 소유권
+
+- 비율 메타데이터: `CaptureAspect`에 `'half'`를 추가했다. `Snapshot.aspect`는 3:4가 아닐 때만 기록된다(`'1:1' | 'half'`). `parseRecovery`/`parseAspect`가 `'half'`를 받는다. 기존 기록은 그대로 열린다.
+- 촬영: 이중 노출과 같은 경로를 쓴다. 첫 컷은 `captureFirstExposure`로 보관(필터 없는 3:4 가이드 포함), 두 번째 컷의 snapshot이 `aspect: 'half'`를 가지며 `combine` 포트가 `snapshot.aspect === 'half'`면 `joinHalfFrameJpegs`, 아니면 이중 노출 합성을 한다. 컨트롤러 상태·정리 규칙(실패·버리기·앱 종료 시 두 컷과 가이드 삭제)은 이중 노출과 같다.
+- 배치: `halfFrameLayout`(`src/rendering/reference/halfFrame.ts`). 각 컷은 자기 3:4 camera crop(EXIF 방향 적용 후 크기)이고, 첫 컷이 세로면 좌우, 가로면 위아래로 놓는다. 사이 띠는 짧은 변의 3%, 색 `#14120F`. 전체를 한 번만 축소해 **1,200만 화소 이하**로 맞춘다(확대 없음). 두 번째 컷의 모양이 다르면 셀에 맞게 가운데를 자른다.
+- 렌더: Skia 오프스크린 surface에서 셀마다 `clipRect` → 변환 → 방향 그리기 후 JPEG 95로 `cache/yeoun-m0/<id>/half-frame.jpg`(`DraftFileName`)에 쓴다. 디코드한 두 이미지와 surface는 함수 안에서 해제한다. 픽셀은 JS로 오지 않는다.
+- export: `captureFraming('half') = 'full'`. 붙인 원본이 이미 잘려 있으므로 다시 자르지 않고, 효과 좌표도 `spatialGeometry(…, full=true)`로 붙인 사진 전체를 쓴다. 원본 비교 사진도 같은 framing.
+- 미리보기: 하프는 정사각 띠를 쓰지 않는 3:4 미리보기다. 미리보기는 한 컷이고 저장본은 두 컷을 감싼 효과라 테두리·비네팅 등 위치가 다르다(이중 노출의 합성처럼 의도된 차이, 필터 정의·순서는 같음).
+- 상호 배제: 하프와 이중 노출은 둘 다 첫 컷을 보관하므로 동시에 켜지지 않는다(화면에서 전환 시 보관 컷 해제). 비율을 바꾸면 보관 컷을 해제한다.
+
 ## 2026-12-15 여러 장 일괄 적용 — 순서와 파일 소유권
 
 - `BatchApplier`(`src/domain/batch/batchApply.ts`)는 CaptureController와 독립된 앱 세션 객체다. 초안·결과 화면·편집 복구 기록을 만들지 않고, 사진마다 `준비 → 렌더 → 사진 앱 저장 → 작업 폴더 삭제 → picker 사본 삭제`를 한 장씩 순서대로 한다. 동시에 두 장을 디코딩하거나 렌더하지 않는다.

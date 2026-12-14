@@ -1,5 +1,17 @@
 # 02. 필터와 렌더링 계약
 
+
+## 2026-12-15 슬라이드 마운트와 전체 crop 효과 좌표
+
+`RETRO_AMOUNTS` 끝에 `slide`(0~1, 기본 0, `ADDED_AMOUNTS`)를 추가했다. uniform은 렌즈 블록 뒤 마지막 `slide`로 총 59 float다(CanvasKit slot 조회로 확인, slide@58). 코드는 `src/rendering/shaders/mount.ts`.
+
+1. 위치: 즉석 사진 인화지 다음, master 혼합 이후의 종이 효과다. `mixed = mix(mixed, slideColor(normalized), slideMask(normalized))`. 렌즈에 휘지 않는 `normalized` 좌표를 쓴다.
+2. 창: 중심은 crop 중심, 강도 1에서 긴 변 방향의 3:2 창(정사각이면 가로), `긴 변 = min(1.2·짧은 변, 긴 변 - 0.16·짧은 변)`. 강도에 따라 프레임 전체에서 이 크기로 `mix`된다. 모서리 반지름 `slide·0.03·짧은 변`의 둥근 사각형 거리, 안티에일리어싱 폭 `max(1, 긴 변/1600)`.
+3. 색: 크림 `(0.93, 0.915, 0.88)`, 창 가장자리 `0.014·짧은 변` 안쪽은 0.74까지 어두운 턱, 왼쪽 위에서 오른쪽 아래로 5% 밝기 감소.
+4. 날짜 도장: `stampMask(normalized + max(stampInset(), slideInset()))`로 창 안쪽 모서리에 찍힌다(즉석 사진과 함께면 더 안쪽 값을 쓴다).
+5. 버전·호환: 렌더러·spatial 버전 유지(**HUMAN_REVIEW_PENDING**, 앞선 추가 효과와 같음). `slide = 0`이면 마스크·inset이 0이라 결과가 같다. 저장 기록에 필드가 없으면 0.
+6. 전체 crop 효과 좌표(기존 결함 수정): `spatialGeometry(…, full)`을 추가했다. export의 framing이 `'full'`(가져온 사진, 하프 프레임)이면 crop이 회전된 원본 전체다. 이전에는 저장 사진은 원본 비율 그대로인데 효과 좌표만 가운데 3:4 crop 기준이어서, 3:4가 아닌 가져온 사진에서 테두리·즉석 사진·비네팅·날짜 도장이 사진 가장자리가 아닌 안쪽에 놓였다. 3:4 가져온 사진과 카메라 촬영은 결과가 같다. 검수 스크립트는 `--full`로 같은 좌표를 쓴다.
+
 ## 2026-12-15 렌즈 효과 3종 (공간 효과에 추가)
 
 `RETRO_AMOUNTS` 끝에 `fisheye`(어안), `edgeBlur`(주변 흐림), `prism`(프리즘)을 추가했다(각 0~1, 기본 0, `ADDED_AMOUNTS`). uniform은 색 보정 블록 뒤에 `fisheye, edgeBlur, prism` 순서로 붙어 총 58 float다(CanvasKit slot 조회로 확인). 코드는 `src/rendering/shaders/lens.ts`.

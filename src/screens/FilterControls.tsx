@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { EFFECT_LABELS } from '../domain/filters/effectSummary';
 import { CAMERA_COLLECTIONS, CAMERA_FILTERS, SELECTABLE_FILTERS, isRetiredFilter, type CameraFilterId, type CameraSettings } from '../domain/filters/cameraSettings';
-import { TONE_ADJUSTMENTS, type RetroAmount, type ToneAdjustment } from '../domain/filters/retroControls';
+import { TONE_ADJUSTMENTS, type RetroAmount, type ToneAdjustment, type ToneControls } from '../domain/filters/retroControls';
 import { CameraIcon, type CameraIconName } from './CameraIcon';
 import { IconButton } from './CameraControls';
 import { FilterThumbnail } from './FilterThumbnail';
@@ -13,6 +13,7 @@ import { useCameraTheme, createThemedStyles } from './ThemeProvider';
 import { RecipeControls } from './RecipeControls';
 import { EffectAmount } from './EffectAmount';
 import { HslEditor, SplitToneEditor } from './ColorGradeControls';
+import { TonePad } from './TonePad';
 import type { ColorGradeControls } from '../domain/filters/colorGrade';
 
 const FILTER_GROUPS = [
@@ -159,27 +160,28 @@ export function FilterPickerPanel({ settings, disabled, onSelect, compact = fals
 }
 
 type AmountKey = 'intensity' | 'grain' | 'bloom' | RetroAmount | ToneAdjustment;
-/** Colour grading opens its own editor instead of a single amount. */
-type GradeTab = 'hsl' | 'split';
+/** The tone pad and colour grading open their own editors instead of a single amount. */
+type GradeTab = 'pad' | 'hsl' | 'split';
 type EffectKey = AmountKey | GradeTab;
 const isTone = (key: EffectKey): key is ToneAdjustment => (TONE_ADJUSTMENTS as readonly string[]).includes(key);
-const GRADE_LABELS: Readonly<Record<GradeTab, string>> = { hsl: 'HSL', split: '스플릿 톤' };
+const GRADE_LABELS: Readonly<Record<GradeTab, string>> = { pad: '톤 패드', hsl: 'HSL', split: '스플릿 톤' };
+const isEditorTab = (key: EffectKey): key is GradeTab => key in GRADE_LABELS;
 const EFFECT_ICONS: readonly (readonly [EffectKey, CameraIconName])[] = [
-  ['intensity', 'sliders'], ['brightness', 'sun'], ['contrast', 'vignette'], ['saturation', 'scene'], ['warmth', 'clock'],
+  ['intensity', 'sliders'], ['pad', 'pad'], ['brightness', 'sun'], ['contrast', 'vignette'], ['saturation', 'scene'], ['warmth', 'clock'],
   ['hsl', 'hsl'], ['split', 'splitTone'],
   ['grain', 'grain'], ['bloom', 'bloom'], ['softness', 'softness'], ['vignette', 'vignette'],
   ['halation', 'sun'], ['sharpness', 'focus'], ['digitalNoise', 'grid'], ['lightLeak', 'flash'], ['dust', 'grain'],
   ['aberration', 'compare'], ['frame', 'album'], ['instant', 'instant'],
 ];
-const EFFECTS = EFFECT_ICONS.map(([key, icon]) => ({ key, icon, label: key === 'hsl' || key === 'split' ? GRADE_LABELS[key] : EFFECT_LABELS[key] }));
+const EFFECTS = EFFECT_ICONS.map(([key, icon]) => ({ key, icon, label: isEditorTab(key) ? GRADE_LABELS[key] : EFFECT_LABELS[key] }));
 
-export function FilterAdjustmentPanel({ settings, disabled, onSelect, onRecipe, onIntensity, onTexture, onGrade, onDateStamp, onReset, imported = false }: {
+export function FilterAdjustmentPanel({ settings, disabled, onSelect, onRecipe, onIntensity, onTexture, onAdjust, onDateStamp, onReset, imported = false }: {
   settings: CameraSettings; disabled: boolean; imported?: boolean;
   onSelect(id: CameraFilterId): void; onIntensity(value: number): void;
   onRecipe(settings: CameraSettings): void;
   onTexture(control: 'grain' | 'bloom' | RetroAmount | ToneAdjustment, value: number): void;
-  /** Several grade fields can change together, e.g. a split-tone colour and its first strength. */
-  onGrade(patch: Partial<ColorGradeControls>): void;
+  /** Several fields that change together: the pad's brightness and warmth, or a split-tone colour and its first strength. */
+  onAdjust(patch: Partial<ColorGradeControls & ToneControls>): void;
   onDateStamp(enabled: boolean): void; onReset(): void;
 }) {
   const theme = useCameraTheme();
@@ -200,8 +202,9 @@ export function FilterAdjustmentPanel({ settings, disabled, onSelect, onRecipe, 
           <Text numberOfLines={1} maxFontSizeMultiplier={1.4} style={[styles.effectName, effect === item.key && { color: accent }]}>{item.label}</Text>
         </Pressable>)}
       </ScrollView>
-      {effect === 'hsl' ? <HslEditor settings={settings} disabled={disabled} accent={accent} wash={wash} onGrade={onGrade} />
-        : effect === 'split' ? <SplitToneEditor settings={settings} disabled={disabled} accent={accent} wash={wash} onGrade={onGrade} />
+      {effect === 'pad' ? <TonePad tone={{ brightness: settings.brightness, warmth: settings.warmth }} disabled={disabled} accent={accent} onTone={onAdjust} />
+        : effect === 'hsl' ? <HslEditor settings={settings} disabled={disabled} accent={accent} wash={wash} onGrade={onAdjust} />
+        : effect === 'split' ? <SplitToneEditor settings={settings} disabled={disabled} accent={accent} wash={wash} onGrade={onAdjust} />
           : <EffectAmount label={activeEffect.label} value={settings[effect]} signed={isTone(effect)} disabled={disabled} accent={accent}
             onChange={value => effect === 'intensity' ? onIntensity(value) : onTexture(effect, value)} />}
       <View style={styles.footer}>

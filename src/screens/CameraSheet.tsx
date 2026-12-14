@@ -1,8 +1,13 @@
-import type { ReactNode } from 'react';
+import { createContext, useContext, useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IconButton } from './CameraControls';
 import { createThemedStyles } from './ThemeProvider';
+
+const ScrollLock = createContext<(locked: boolean) => void>(() => undefined);
+/** Given by a scrolling container: a control that drags inside it pauses scrolling for the length of the drag. */
+export const ScrollLockProvider = ScrollLock.Provider;
+export function useScrollLock(): (locked: boolean) => void { return useContext(ScrollLock); }
 
 /** A control surface over the live preview; it never owns or restarts the camera. */
 export function CameraSheet({ title, children, onClose, previewVisible = false }: {
@@ -11,6 +16,7 @@ export function CameraSheet({ title, children, onClose, previewVisible = false }
   const styles = useStyles();
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  const [locked, setLocked] = useState(false);
   return <Modal visible transparent animationType="none" onRequestClose={onClose} statusBarTranslucent>
     <KeyboardAvoidingView style={[styles.overlay, previewVisible && styles.clearOverlay]} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <Pressable accessible={false} importantForAccessibility="no" style={StyleSheet.absoluteFill} onPress={onClose} />
@@ -24,7 +30,9 @@ export function CameraSheet({ title, children, onClose, previewVisible = false }
           <IconButton icon="close" label={`${title} 닫기`} onPress={onClose} />
         </View>
         <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
-          contentContainerStyle={styles.content}>{children}</ScrollView>
+          scrollEnabled={!locked} contentContainerStyle={styles.content}>
+          <ScrollLockProvider value={setLocked}>{children}</ScrollLockProvider>
+        </ScrollView>
       </View>
     </KeyboardAvoidingView>
   </Modal>;

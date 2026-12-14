@@ -25,6 +25,9 @@ export const RETAINED_CATALOGS: Readonly<Record<string, Readonly<Record<string, 
     'food-table': '0.2.0-draft',
     'food-cafe': '0.3.0-draft',
   }),
+  'c0c18fe0c135ff6ee402d8dbef1dcfe162d509764dffb2cf11e0571e20fed6f6': Object.freeze({
+    'scene-noir': '0.1.0-draft',
+  }),
 });
 
 /** Source seed of the retained catalog holding this exact look, or undefined for current/unknown looks. */

@@ -3,6 +3,7 @@ import { readRecipe, recipeName, recipeSettingsForContext, serializeRecipe } fro
 import { recipeFingerprint } from '../../src/storage/recipeCatalog';
 import previousManifest from '../../assets/lut-drafts/lut-authoring-0.1.0/c0f1e92e3a92bcfa8945db7e8a720ad2d3a247fdc7d4af1451db17c06484e8a6/filter-manifest.json';
 import gradeBaseline from '../../assets/lut-drafts/lut-authoring-0.1.0/c8ea7f44914526b054178910ff80954d4707e9b7e0a3f00f8df7f3d2c08c6969/filter-manifest.json';
+import monoBaseline from '../../assets/lut-drafts/lut-authoring-0.1.0/c0c18fe0c135ff6ee402d8dbef1dcfe162d509764dffb2cf11e0571e20fed6f6/filter-manifest.json';
 import { grainStyle } from '../../src/domain/filters/grainStyle';
 import { LUT_SKIA_BACKEND_VERSION } from '../../src/rendering/shaders/lut';
 import { SPATIAL_BACKEND_VERSION } from '../../src/rendering/shaders/spatial';
@@ -42,6 +43,18 @@ test.each(['light-milk', 'scene-dawn', 'portrait-clear', 'time-night'] as const)
     expect(recipeFingerprint(cameraSettings(filterId))).not.toBe(savedFingerprint);
   },
 );
+
+test('a noir recipe saved before its shadows were opened keeps its exact fingerprint', () => {
+  const look = monoBaseline.assets.find(asset => asset.filterId === 'scene-noir')!;
+  const identity = monoBaseline.assets.find(asset => asset.filterId === 'identity')!;
+  const settings = { ...cameraSettings('scene-noir'), lookVersion: look.lookVersion, intensity: 0.9 };
+  const grain = grainStyle('scene-noir');
+  const savedFingerprint = [settings.rendererVersion, monoBaseline.renderContractVersion, monoBaseline.engineVersion,
+    look.lookVersion, look.sha256, identity.sha256, LUT_SKIA_BACKEND_VERSION, SPATIAL_BACKEND_VERSION,
+    grain.resolution, grain.amplitude].join('/');
+  expect(recipeFingerprint(copyCameraSettings(settings))).toBe(savedFingerprint);
+  expect(recipeFingerprint(cameraSettings('scene-noir'))).not.toBe(savedFingerprint);
+});
 
 test('names trim outer whitespace and count Unicode code points without splitting surrogate pairs', () => {
   expect(recipeName('  오후 산책  ')).toBe('오후 산책');

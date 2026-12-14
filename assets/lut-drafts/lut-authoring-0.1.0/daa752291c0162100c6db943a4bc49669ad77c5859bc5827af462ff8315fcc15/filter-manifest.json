@@ -1,0 +1,186 @@
+{
+  "schemaVersion": 1,
+  "status": "draft",
+  "renderContractVersion": "0.1.0",
+  "engineVersion": "lut-authoring-0.1.0",
+  "generatorVersion": "1.0.0",
+  "sourceSeedSha256": "daa752291c0162100c6db943a4bc49669ad77c5859bc5827af462ff8315fcc15",
+  "encoder": {
+    "pngjs": "7.0.0",
+    "node": "26.4.0",
+    "zlib": "1.2.12"
+  },
+  "lutContract": {
+    "size": 33,
+    "tilesPerRow": 6,
+    "paddingPixels": 1,
+    "atlasWidth": 210,
+    "atlasHeight": 210,
+    "inputSpace": "srgb-encoded",
+    "outputSpace": "srgb-encoded",
+    "axisOrder": "r-fastest-g-next-b-slice",
+    "alpha": 1
+  },
+  "assets": [
+    {
+      "filterId": "identity",
+      "lookVersion": "0.1.0-draft",
+      "role": "identity",
+      "status": "draft",
+      "path": "luts/identity-5f6daa0568b6ae9153b1d8af6b88c716904e0eed03b7d10b71ec78c09ae32a7a.png",
+      "sha256": "5f6daa0568b6ae9153b1d8af6b88c716904e0eed03b7d10b71ec78c09ae32a7a"
+    },
+    {
+      "filterId": "light-afternoon",
+      "lookVersion": "0.3.0-draft",
+      "role": "look",
+      "status": "draft",
+      "path": "luts/light-afternoon-203cda9ca91999f8c690888ac97c3cb0c33007bd665dba7b252bad1fe9cda63a.png",
+      "sha256": "203cda9ca91999f8c690888ac97c3cb0c33007bd665dba7b252bad1fe9cda63a"
+    },
+    {
+      "filterId": "light-milk",
+      "lookVersion": "0.4.0-draft",
+      "role": "look",
+      "status": "draft",
+      "path": "luts/light-milk-6bc6915829bb1341e9e36eaefb73bbe9f64abc4bde4443e3f22b7808b17b0928.png",
+      "sha256": "6bc6915829bb1341e9e36eaefb73bbe9f64abc4bde4443e3f22b7808b17b0928"
+    },
+    {
+      "filterId": "light-spring",
+      "lookVersion": "0.4.0-draft",
+      "role": "look",
+      "status": "draft",
+      "path": "luts/light-spring-182e2a2b15675a3e3eb18887ab379271fe74bbc00e8ec4b61183764df611448d.png",
+      "sha256": "182e2a2b15675a3e3eb18887ab379271fe74bbc00e8ec4b61183764df611448d"
+    },
+    {
+      "filterId": "time-summer",
+      "lookVersion": "0.4.0-draft",
+      "role": "look",
+      "status": "draft",
+      "path": "luts/time-summer-17f521fea764c995219cc60dbe5f5a1584d30b029e62af75a302d9f7950a3b09.png",
+      "sha256": "17f521fea764c995219cc60dbe5f5a1584d30b029e62af75a302d9f7950a3b09"
+    },
+    {
+      "filterId": "time-diary",
+      "lookVersion": "0.3.0-draft",
+      "role": "look",
+      "status": "draft",
+      "path": "luts/time-diary-fba4f196e60ec61592208a65129604ce6ac8d685ec57a4f85bd738b1bd17aaaa.png",
+      "sha256": "fba4f196e60ec61592208a65129604ce6ac8d685ec57a4f85bd738b1bd17aaaa"
+    },
+    {
+      "filterId": "time-night",
+      "lookVersion": "0.3.0-draft",
+      "role": "look",
+      "status": "draft",
+      "path": "luts/time-night-7c5720bf200009d043f5e493e3b1008096651a781b317a7654d9f0915be66cd3.png",
+      "sha256": "7c5720bf200009d043f5e493e3b1008096651a781b317a7654d9f0915be66cd3"
+    },
+    {
+      "filterId": "scene-dawn",
+      "lookVersion": "0.2.0-draft",
+      "role": "look",
+      "status": "draft",
+      "path": "luts/scene-dawn-d588e1fd6b920c13f1a6a0ccecb935e6e1bf6f6ad7612d5a8a31a0618dacba6e.png",
+      "sha256": "d588e1fd6b920c13f1a6a0ccecb935e6e1bf6f6ad7612d5a8a31a0618dacba6e"
+    },
+    {
+      "filterId": "scene-rain",
+      "lookVersion": "0.3.0-draft",
+      "role": "look",
+      "status": "draft",
+      "path": "luts/scene-rain-3240a903bb888e7dc2bfd67f782558211bc79eac65a05db6c2efdde41e7bab8b.png",
+      "sha256": "3240a903bb888e7dc2bfd67f782558211bc79eac65a05db6c2efdde41e7bab8b"
+    },
+    {
+      "filterId": "scene-ending",
+      "lookVersion": "0.3.0-draft",
+      "role": "look",
+      "status": "draft",
+      "path": "luts/scene-ending-09b38536f9d087e9bd91450a22cf79ebab91414d37abff866b906b209b757914.png",
+      "sha256": "09b38536f9d087e9bd91450a22cf79ebab91414d37abff866b906b209b757914"
+    },
+    {
+      "filterId": "retro-film",
+      "lookVersion": "0.6.0-draft",
+      "role": "look",
+      "status": "draft",
+      "path": "luts/retro-film-443d25a734554282bc4300de67edd93e9665fdc7b1a107f30ad10f6cbb33d623.png",
+      "sha256": "443d25a734554282bc4300de67edd93e9665fdc7b1a107f30ad10f6cbb33d623"
+    },
+    {
+      "filterId": "retro-digital",
+      "lookVersion": "0.3.0-draft",
+      "role": "look",
+      "status": "draft",
+      "path": "luts/retro-digital-f4f34d739a5f44b42347d3133e6a2ceb806912cc4e0379a34d0f09f4d648bc74.png",
+      "sha256": "f4f34d739a5f44b42347d3133e6a2ceb806912cc4e0379a34d0f09f4d648bc74"
+    },
+    {
+      "filterId": "retro-rose",
+      "lookVersion": "0.4.0-draft",
+      "role": "look",
+      "status": "draft",
+      "path": "luts/retro-rose-bed52f3b6f8cef94174b8ab5fb3c53c831c00180e9483b45d895a5b8f37e8a40.png",
+      "sha256": "bed52f3b6f8cef94174b8ab5fb3c53c831c00180e9483b45d895a5b8f37e8a40"
+    },
+    {
+      "filterId": "retro-travel",
+      "lookVersion": "0.5.0-draft",
+      "role": "look",
+      "status": "draft",
+      "path": "luts/retro-travel-6305c2d6ee077dc2f165c9f9c3c41b6ee4a66a7d61e953f1a92f5a77a9ac806e.png",
+      "sha256": "6305c2d6ee077dc2f165c9f9c3c41b6ee4a66a7d61e953f1a92f5a77a9ac806e"
+    },
+    {
+      "filterId": "portrait-clear",
+      "lookVersion": "0.4.0-draft",
+      "role": "look",
+      "status": "draft",
+      "path": "luts/portrait-clear-c2bfb2b3ff337f59c4582b8166e0a4245be940c9dd80c3a45b7bedcf8993df19.png",
+      "sha256": "c2bfb2b3ff337f59c4582b8166e0a4245be940c9dd80c3a45b7bedcf8993df19"
+    },
+    {
+      "filterId": "portrait-peach",
+      "lookVersion": "0.3.0-draft",
+      "role": "look",
+      "status": "draft",
+      "path": "luts/portrait-peach-2d54c81dd18fd96af7b3cbed6b3b4eda897a2190e89779182384ae861f4f1e23.png",
+      "sha256": "2d54c81dd18fd96af7b3cbed6b3b4eda897a2190e89779182384ae861f4f1e23"
+    },
+    {
+      "filterId": "food-table",
+      "lookVersion": "0.3.0-draft",
+      "role": "look",
+      "status": "draft",
+      "path": "luts/food-table-f6e36e9f8003559904c7f7fc09af2edfb19caf77c2fbe7d3865e320c97ec4beb.png",
+      "sha256": "f6e36e9f8003559904c7f7fc09af2edfb19caf77c2fbe7d3865e320c97ec4beb"
+    },
+    {
+      "filterId": "food-cafe",
+      "lookVersion": "0.4.0-draft",
+      "role": "look",
+      "status": "draft",
+      "path": "luts/food-cafe-b8a243a58b301e08b55d32dc55eeb7730b1dc4cb56cc6c98df1f14952fea8410.png",
+      "sha256": "b8a243a58b301e08b55d32dc55eeb7730b1dc4cb56cc6c98df1f14952fea8410"
+    },
+    {
+      "filterId": "scene-noir",
+      "lookVersion": "0.2.0-draft",
+      "role": "look",
+      "status": "draft",
+      "path": "luts/scene-noir-cfbe3662e5e1d42a5267fbab2404ed316d829eab03aac2b5200d918ce7e00fcd.png",
+      "sha256": "cfbe3662e5e1d42a5267fbab2404ed316d829eab03aac2b5200d918ce7e00fcd"
+    },
+    {
+      "filterId": "portrait-mono",
+      "lookVersion": "0.1.0-draft",
+      "role": "look",
+      "status": "draft",
+      "path": "luts/portrait-mono-97a7857b29a852aefbf8aae8eb16a9f67539e02ac836496af49383f0c086a9ba.png",
+      "sha256": "97a7857b29a852aefbf8aae8eb16a9f67539e02ac836496af49383f0c086a9ba"
+    }
+  ]
+}

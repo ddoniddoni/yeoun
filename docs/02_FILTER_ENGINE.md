@@ -1,6 +1,10 @@
 # 02. 필터와 렌더링 계약
 
-## 2026-12-15 흑백 2종 (현재 catalog)
+## 2026-12-15 느와르 0.2 (현재 catalog)
+
+seed hash `daa752291c0162100c6db943a4bc49669ad77c5859bc5827af462ff8315fcc15`. `scene-noir`만 `0.2.0-draft`로 바뀌었다: 톤 곡선 (0.18, 0.13), (0.4, 0.355), 주황 hueLuma +0.18/반폭 40°. 0.1은 catalog `c0c18fe0…`에 보존 등록돼 저장된 설정·레시피·복구가 정확히 그 LUT로 열린다. 아래 절의 나머지 계약은 그대로다.
+
+## 2026-12-15 흑백 2종
 
 seed hash `c0c18fe0c135ff6ee402d8dbef1dcfe162d509764dffb2cf11e0571e20fed6f6`, 19종. 스키마 `filters` 개수 17→19, 컬렉션별 개수 light 3·time 3·scene 4·retro 4·portrait 3·food 2(`FILTERS_PER_COLLECTION`). 기존 17종과 identity의 LUT 경로·SHA-256은 이전 catalog `56bbe40a…`와 같아 lookVersion과 보존 catalog는 바뀌지 않는다.
 

@@ -1,6 +1,17 @@
 # 개발 진행 기록
 
-## 현재 상태 — 2026-12-15 흑백 필터 2종과 첫 실행 제스처 안내
+## 현재 상태 — 2026-12-15 느와르 그림자 열기 (0.2)
+
+- 요청: 사용자가 느와르에서 어두운 피부의 그림자를 조금 열어 달라고 했다. develop `2d7417f`에서 `fix/noir-open-shadows`로 진행했다.
+- 조정: 저중간 톤 곡선 (0.18→0.10, 0.4→0.33)을 (0.18→0.13, 0.4→0.355)으로 열고, 주황 계열 밝기를 +0.12/폭 35°에서 +0.18/폭 40°로 올렸다. 검정 0, 흰색 1, 파랑 -0.4, 초록 -0.1은 그대로.
+- 계산 비교(입력 밝기 → 0.1 → 0.2): 아주 어두운 피부 0.134 → 0.085 → 0.115, 어두운 피부 0.209 → 0.145 → 0.187, 중간 어두운 피부 0.326 → 0.285 → 0.331, 밝은 피부 0.683 → 0.793 → 0.794, 하늘 0.569 → 0.343 → 0.347, 18% 회색 0.180 → 0.100 → 0.130. 피부는 30% 안팎 밝아지고 무채색 그림자는 덜 열려서 배경의 검정과 어두운 하늘은 유지된다. 흑백 편지보다는 여전히 깊다. 다른 두 후보(곡선만 / 곡선을 더 아래부터)와 비교해 고른 안이다.
+- 렌더 확인: 어두운 피부 인물, 풍경, 밝은 피부 인물에서 0.1과 0.2를 나란히 렌더해 직접 봤다. 이마·뺨·목의 계조가 살아나고 배경 검정과 하늘은 그대로였다.
+- 버전: 0.1은 이미 develop에 병합된 버전이라 lookVersion을 0.2.0-draft로 올리고, 0.1 LUT를 이전 catalog `c0c18fe0…`에서 보존 catalog로 등록했다(retainedLooks/retainedLuts, 레시피 fingerprint 목록). 새 seed hash `daa752291c0162100c6db943a4bc49669ad77c5859bc5827af462ff8315fcc15`. 나머지 18종과 identity의 LUT는 바이트 동일.
+- 변경 파일: spec/filters.seed.json, assets/lut-drafts/…/daa75229…(신규 catalog), src/domain/filters/retainedLooks.ts, src/rendering/assets/retainedLuts.ts, bundledLuts.ts, src/storage/recipeCatalog.ts, assets/filter-previews(scene-noir.png, manifest), 테스트 6개(cameraSettings, recipes, bundledLutLoader, lutManifest, lutLoader 경로), 문서 3개.
+- 실제 명령과 결과: `validate-filter-seed`, `generate-luts`, `render-filter-review`, 예시 사진 렌더·내보내기. `npm run typecheck` 오류 12개(기존과 동일). `npm test -- --runInBand` 569개 중 36개 실패, 실패 목록은 직전 실행과 완전히 같다(새로 추가한 느와르 보존 테스트 3개 통과). `lutSampling`을 시간 제한 120초로 따로 실행하면 21개 모두 통과. lint·빌드·기기 실행은 NOT_RUN.
+- 다음: 재빌드 후 기기 확인과 흑백 2종 색감 승인.
+
+## 이전 기록 — 2026-12-15 흑백 필터 2종과 첫 실행 제스처 안내
 
 - 요청/준비: 사용자가 흑백 2종과 첫 실행 제스처 안내를 요청했다. PR #53 병합 후 clean develop `6436aac`에서 `feature/monochrome-gesture-hints`로 진행했다. 새 패키지·권한·네이티브 설정 변경은 없다.
 - 흑백 룩: `scene-noir`(느와르: 깊은 검정, 어둡게 가라앉은 하늘)와 `portrait-mono`(흑백 편지: 열린 그림자, 부드러운 회색의 인물). 둘 다 look `0.1.0-draft`, 기본 강도 100%(강도를 낮추면 원래 색이 섞여 '바랜 컬러'가 된다). 채도 0으로 모든 출력을 R=G=B로 만들고, `grade.hueLuma`로 흑백 필름의 색 필터 효과를 낸다(파랑 어둡게, 주황·피부 밝게). 느와르는 S자 톤 곡선, 흑백 편지는 검정 0.03·흰색 0.97로 살짝 뜬 낮은 대비. 색이 있는 질감(붉은 번짐·빛샘)은 기본으로 켜지 않았다. 기본 질감: 느와르 입자 0.35·비네팅 0.15·선명도 0.1, 흑백 편지 입자 0.12·빛 번짐 0.08·비네팅 0.06·부드러움 0.12.

@@ -8,7 +8,7 @@ import { closePreviewLut, type FilterStatus, type PreviewLutCell, type PreviewLu
 import type { LutAssetLoader } from '../../rendering/assets/lutLoader';
 import { createPreviewLutPublisher } from './previewLutPublisher';
 
-export function useCameraLut(settings: CameraSettings, grainSeed: number, key: string, onStatus: (status: FilterStatus) => void) {
+export function useCameraLut(settings: CameraSettings, grainSeed: number, key: string, onStatus: (status: FilterStatus) => void, square = false) {
   const cell = useMemo<PreviewLutCell>(() => ({
     request: createSynchronizable<PreviewLutRequest | undefined>(undefined),
     state: createSynchronizable<PreviewLutState>({ closed: false }),
@@ -41,7 +41,7 @@ export function useCameraLut(settings: CameraSettings, grainSeed: number, key: s
       try { closePreviewLut(cell); } finally { loader.current?.clearCache(); }
     };
   }, [cell, publisher]);
-  useEffect(() => publisher.select({ key, settings, grainSeed, stampDate }),
-    [publisher, settings, grainSeed, stampDate, key]);
+  useEffect(() => publisher.select({ key, settings, grainSeed, stampDate, square }),
+    [publisher, settings, grainSeed, stampDate, key, square]);
   return cell;
 }

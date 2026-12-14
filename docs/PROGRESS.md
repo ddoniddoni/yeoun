@@ -1,6 +1,15 @@
 # 개발 진행 기록
 
-## 현재 상태 — 2026-12-15 이중 노출
+## 현재 상태 — 2026-12-15 정사각 촬영 비율
+
+- 요청: 사용자가 정사각 촬영 비율을 요청했다(Dazz·1998 Cam 대응, D2에서 미룬 화면 비율 중 정사각). develop `8c561e3`에서 `feature/square-aspect`로 진행했다. 새 패키지·권한·카메라 세션·renderer 버전 변경은 없다.
+- 동작: 미리보기 우하단 비율 버튼('3:4' ↔ '1:1', 이번 실행만 유지). 정사각이면 뷰파인더 위아래를 photoMatte 띠로 가리고, 격자·모서리를 정사각형 안에 그린다. 저장 사진·원본 비교·효과 좌표(미리보기와 저장 모두)가 '3:4 crop의 가운데 정사각형'이라는 같은 정의를 쓴다.
+- 데이터: 비율은 look 설정이 아니라 `Snapshot.aspect`(정사각일 때만 `'1:1'`)에 둔다. 내 색감·설정 기억·fingerprint는 그대로이고, 재편집은 비율을 유지하며, 편집 복구는 `aspect`를 화이트리스트로 읽는다(없으면 3:4).
+- 변경 파일: src/domain/capture/aspect.ts(신규), controller.ts, recovery.ts, src/rendering/adapters/jpegOrientation.ts(`centerSquare`, `photoFrame` 'square'), exportPhoto.ts, cameraLut.ts, src/rendering/reference/spatialGeometry.ts, src/platform/camera/CameraPreview.tsx, useCameraLut.ts, previewLutPublisher.ts, src/screens/M0CameraScreen.tsx, scripts/render-filter-review.mjs(`--square`), 테스트 6개(spatial, orientation, recoveryStore, previewLutPublisher, renderResources, controller), 문서 5개.
+- 실제 명령과 결과: `npm run typecheck` 오류 12개(기존과 동일). `npm test -- --runInBand` 584개 중 36개 실패, 실패 목록이 직전 실행과 완전히 같다(새 테스트 6개 통과). `render-filter-review.mjs --square --texture instant=1,dateStamp=1`로 인물·풍경을 렌더해 정사각 crop, 즉석 사진 액자, 날짜 위치를 직접 확인. lint·빌드·기기 실행은 NOT_RUN.
+- 미확인: 기기에서 뷰파인더 정사각형과 저장 범위 일치(특히 미리보기 스트림이 3:4가 아닌 기기), 띠 위 버튼 가독성.
+
+## 이전 기록 — 2026-12-15 이중 노출
 
 - 요청: 사용자가 경쟁 앱 비교 후보 중 이중 노출을 요청했다(NOMO CAM 대응). develop `a71af38`에서 `feature/double-exposure`로 진행했다. 새 패키지·권한·네이티브 설정·DB 스키마·renderer 버전 변경은 없다.
 - 동작: 미리보기 우하단 '이중' 버튼(이번 실행만 유지) → 첫 컷은 원본과 표시용 가이드만 보관하고 카메라에 머문다 → 가이드가 미리보기 위에 50% 겹쳐 보인다 → 두 번째 컷을 찍으면 두 원본을 Skia `Screen`으로 합친 한 장이 새 source가 되어 기존 필터 적용·결과 화면·저장·재편집·원본 비교·편집 복구 흐름을 그대로 탄다. 필터는 두 번째 컷 시점 설정으로 한 번 적용. '이중 2/2'를 누르면 첫 컷을 지운다. 보관 중에는 앨범 가져오기 비활성.

@@ -63,6 +63,13 @@ export function centerCrop43(width: number, height: number) {
   const h = Math.floor(Math.min(height, width / ratio));
   return { x: (width - w) / 2, y: (height - h) / 2, width: w, height: h };
 }
-export function photoFrame(width: number, height: number, framing: 'camera' | 'full') {
-  return framing === 'full' ? { x: 0, y: 0, width, height } : centerCrop43(width, height);
+/** The centred square of the 3:4 camera crop: the same region spatialGeometry(…, square) uses. */
+export function centerSquare(width: number, height: number) {
+  const crop = centerCrop43(width, height);
+  const side = Math.min(crop.width, crop.height);
+  return { x: (width - side) / 2, y: (height - side) / 2, width: side, height: side };
+}
+export function photoFrame(width: number, height: number, framing: 'camera' | 'square' | 'full') {
+  return framing === 'full' ? { x: 0, y: 0, width, height }
+    : framing === 'square' ? centerSquare(width, height) : centerCrop43(width, height);
 }

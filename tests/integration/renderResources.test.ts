@@ -223,3 +223,30 @@ test('retro export forwards all controls and the frozen date without reducing JP
   expect(jest.mocked(bindSpatialSource).mock.calls[0]![3]).toEqual(settings);
   expect(jest.mocked(bindSpatialSource).mock.calls[0]![7]).toBe(261029);
 });
+
+test('a square shot crops the saved photo, its comparison and its effect geometry to the same centred square', async () => {
+  const r = setup();
+  const binding = { shader: {} as ReturnType<SkiaLutPipeline['bindSource']>['shader'], dispose: jest.fn() };
+  const pipeline: SkiaLutPipeline = { bindSource: jest.fn(() => binding), dispose: jest.fn() };
+  jest.mocked(createSpatialResources).mockReturnValue({ owned: [] } as unknown as ReturnType<typeof createSpatialResources>);
+  jest.mocked(bindSpatialSource).mockReturnValue({ dispose: jest.fn() } as unknown as ReturnType<typeof bindSpatialSource>);
+  const settings = cameraSettings('time-summer', 0.5);
+  expect(renderLutJpeg(jpeg, settings, pipeline, 23, 0, 'square')).toMatchObject({ width: 3024, height: 3024 });
+  expect(Skia.Surface.MakeOffscreen).toHaveBeenLastCalledWith(3024, 3024);
+  expect(r.canvas.translate).toHaveBeenLastCalledWith(-504, -0);
+  expect(jest.mocked(bindSpatialSource).mock.calls[0]![4]).toMatchObject({ width: 3024, height: 3024, forward: [1, 0, 0, 1, -504, 0] });
+  expect(renderOriginalComparisonJpeg(jpeg, 'square')).toMatchObject({ width: 1600, height: 1600 });
+  expect(r.canvas.translate).toHaveBeenLastCalledWith(-504, -0);
+
+  // exportDraft picks square from the snapshot; imported photos stay full-frame.
+  const files = jest.requireMock<{ draftFile: jest.Mock }>('../../src/platform/files/drafts');
+  const fs = jest.requireMock<{ File: jest.Mock }>('expo-file-system');
+  const file = { uri: 'file:///comparison-original.jpg', exists: true, size: 9, write: jest.fn(), bytes: jest.fn().mockResolvedValue(jpeg) };
+  fs.File.mockReturnValue({ bytes: jest.fn().mockResolvedValue(jpeg) }); files.draftFile.mockReturnValue(file);
+  const check = (side: number) => ({ width: () => side, height: () => side, readPixels: () => new Uint8Array(4), dispose: jest.fn() });
+  mockSkia.Image.MakeImageFromEncoded.mockReturnValueOnce(r.image).mockReturnValueOnce(check(1600));
+  await expect(exportOriginalComparison(editDraft, { ...editSnapshot, aspect: '1:1' })).resolves.toMatchObject({ width: 1600, height: 1600 });
+  const imported: Draft = { ...editDraft, imported: { resized: false, flattened: false } };
+  mockSkia.Image.MakeImageFromEncoded.mockReturnValueOnce(r.image).mockReturnValueOnce({ ...check(0), width: () => 1600, height: () => 1200 });
+  await expect(exportOriginalComparison(imported, { ...editSnapshot, aspect: '1:1' })).resolves.toMatchObject({ width: 1600, height: 1200 });
+});

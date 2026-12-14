@@ -1,4 +1,5 @@
-import { neutralizeOrientation, orientationTransform, centerCrop43, photoFrame, type ExifOrientation } from '../../src/rendering/adapters/jpegOrientation';
+import { neutralizeOrientation, orientationTransform, centerCrop43, centerSquare, photoFrame, type ExifOrientation } from '../../src/rendering/adapters/jpegOrientation';
+import { captureFraming, nextAspect, parseAspect, squareMaskHeight } from '../../src/domain/capture/aspect';
 function jpeg(orientation: number, little: boolean) {
   const bytes = new Uint8Array(40); const v = new DataView(bytes.buffer);
   bytes.set([0xff, 0xd8, 0xff, 0xe1, 0, 34, 0x45, 0x78, 0x69, 0x66, 0, 0]);
@@ -41,4 +42,20 @@ test.each([1, 2, 3, 4, 5, 6, 7, 8] as ExifOrientation[])('EXIF %i maps all corne
   const transformed = [[0, 0], [4, 0], [0, 3], [4, 3]].map(([x, y]) => [a! * x! + c! * y! + tx!, b! * x! + d! * y! + ty!]);
   const w = o >= 5 ? 3 : 4; const h = o >= 5 ? 4 : 3;
   expect(transformed.map(point => point.join(',')).sort()).toEqual([[0, 0], [w, 0], [0, h], [w, h]].map(point => point.join(',')).sort());
+});
+
+test('square framing is the centred square of the camera crop and matches the viewfinder mask', () => {
+  expect(photoFrame(3024, 4032, 'square')).toEqual({ x: 0, y: 504, width: 3024, height: 3024 });
+  expect(photoFrame(4032, 3024, 'square')).toEqual(centerSquare(4032, 3024));
+  expect(centerSquare(4032, 3024)).toEqual({ x: 504, y: 0, width: 3024, height: 3024 });
+  // The mask leaves exactly the centred square of a 3:4 viewfinder.
+  expect(390 * 4 / 3 - 2 * squareMaskHeight(390)).toBeCloseTo(390);
+  expect(captureFraming(undefined, false)).toBe('camera');
+  expect(captureFraming('3:4', false)).toBe('camera');
+  expect(captureFraming('1:1', false)).toBe('square');
+  // Imported photos keep their own shape whatever the camera aspect.
+  expect(captureFraming('1:1', true)).toBe('full');
+  expect(nextAspect('3:4')).toBe('1:1'); expect(nextAspect('1:1')).toBe('3:4');
+  expect(parseAspect(undefined)).toBeUndefined(); expect(parseAspect('1:1')).toBe('1:1');
+  expect(() => parseAspect('4:5')).toThrow();
 });

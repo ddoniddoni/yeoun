@@ -1,5 +1,11 @@
 # 02. 필터와 렌더링 계약
 
+## 2026-12-15 정사각 촬영의 crop 계약
+
+- 정사각 crop은 기존 3:4(가로 사진은 4:3) camera crop의 **가운데 정사각형**이다. 저장(`photoFrame(…, 'square')` = `centerSquare`), 저장 효과 좌표(`spatialGeometry(…, portrait, square=true)`), 미리보기 효과 좌표(`previewGeometry(…, square)`)가 같은 정의를 쓴다. 3:4 crop을 먼저 구한 뒤 짧은 변으로 자르므로 미리보기 스트림 비율이 3:4가 아니어도 뷰파인더에 보이는 정사각형과 같다.
+- 효과(비네팅, 빛샘, 테두리, 즉석 사진, 날짜 도장, 입자 좌표)는 정사각형 crop을 `size`로 삼아 배치된다. 미리보기 텍스처의 정사각형 밖 영역은 계산되지만 화면에서 가려진다.
+- 셰이더·uniform·renderer/spatial 버전·LUT은 바뀌지 않는다. 3:4 촬영은 정사각 인자가 false여서 crop과 효과 수식이 이전과 같다.
+
 ## 2026-12-15 즉석 사진 액자 (공간 효과에 추가)
 
 `RETRO_AMOUNTS` 끝에 `instant`(0~1, 기본 0)를 추가했다. 합성 셰이더 uniform 순서는 `… aberration, frame, instant, brightness, contrast, saturation, warmth, dateStamp, stampDate`다. 미리보기·저장·검수 스크립트가 같은 SkSL과 같은 순서를 쓰며, `spatialEffects.test.ts`가 선언된 float 슬롯 수와 배열 길이를 비교한다.

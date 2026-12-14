@@ -436,3 +436,17 @@ describe('double exposure', () => {
     expect(ports.remove).toHaveBeenCalledWith(first.sourceUri);
   });
 });
+
+test('a square shot records its aspect; 3:4 shots and double-exposure guides do not', async () => {
+  const { controller, ports } = setup();
+  await controller.capture(cameraSettings('retro-film'), 'back', 3, 'off', undefined, '1:1');
+  expect(ports.capture.mock.calls[0]![0]).toMatchObject({ aspect: '1:1' });
+  expect(ports.render.mock.calls[0]![1]).toMatchObject({ aspect: '1:1' });
+  // Editing keeps the aspect: only the look changes.
+  ports.render.mockResolvedValueOnce(edited);
+  await controller.edit(cameraSettings('scene-noir'));
+  expect(ports.render.mock.calls[1]![1]).toMatchObject({ aspect: '1:1', settings: { filterId: 'scene-noir' } });
+  await controller.discard();
+  await controller.capture(cameraSettings('retro-film'), 'back', 3);
+  expect(ports.capture.mock.calls[1]![0]).not.toHaveProperty('aspect');
+});

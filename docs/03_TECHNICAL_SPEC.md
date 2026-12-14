@@ -1,5 +1,14 @@
 # 03. 기술 설계와 구현 계약
 
+## 2026-12-15 정사각 촬영 비율
+
+- 비율은 look 설정(`CameraSettings`)이 아니라 촬영 메타데이터다. `Snapshot.aspect`는 정사각일 때만 `'1:1'`로 기록되고 없으면 3:4다. 그래서 내 색감·설정 기억·레시피 fingerprint·초기화는 영향을 받지 않고, 재편집은 snapshot을 유지하므로 비율을 바꾸지 않는다.
+- export: `captureFraming(snapshot.aspect, imported)` → `'camera' | 'square' | 'full'`. 원본 비교 사진도 같은 framing. 가져온 사진은 비율과 관계없이 `'full'`.
+- 편집 복구: `parseRecovery`가 `aspect`를 화이트리스트로 읽는다(없음/`'3:4'` → 3:4, `'1:1'`, 그 외 거부). 기존 기록은 그대로 열린다. schemaVersion은 유지.
+- 미리보기: `PreviewLutRequest.square`가 camera runtime에 전달돼 효과 좌표만 바꾼다. 카메라 세션·출력 해상도·SkiaCamera 크기는 그대로이고, 화면은 3:4 뷰파인더 위아래를 `width/6` 높이의 photoMatte 띠로 가린다. 격자와 모서리 표시는 정사각형 안에 그린다. 요청 key에 비율이 포함돼 바꾸면 다시 준비 상태를 거친다.
+- 이중 노출: 첫 컷 가이드는 항상 3:4로 만들고(정사각 띠가 위를 가림), 합친 사진의 비율은 두 번째 컷의 비율을 따른다.
+- 비율 선택은 이번 실행 동안만 유지한다(설정 기억에 넣지 않음).
+
 ## 2026-12-15 이중 노출의 파일 소유권과 합성
 
 - 흐름: 모드를 켜고 첫 셔터를 누르면 `CaptureController.captureFirstExposure`가 원본 JPEG(`<첫 id>/source.jpg`)와 `renderOriginal`로 만든 표시용 가이드(`comparison-original.jpg`, 무필터, 긴 변 1,600px, 3:4 crop)만 보관하고 `idle`로 돌아간다. 필터 적용·저장·복구 기록은 하지 않는다. 두 번째 `capture`는 촬영 직후 `combine` 포트로 두 원본을 합친 `<두 번째 id>/double-exposure.jpg`를 새 단일 source로 삼고 두 원본과 가이드를 지운다. 이후 필터 적용·재편집·원본 비교·편집 복구·갤러리 저장은 기존 단일 source 흐름 그대로다.

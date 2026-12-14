@@ -2,7 +2,7 @@ import type { FilterStatus, PreviewLutRequest } from '../../rendering/adapters/c
 import type { LoadedLut, LutSelection } from '../../rendering/assets/lutLoader';
 import { createLutAlphaPlanes } from '../../rendering/reference/lutPlanes';
 
-type Selection = Pick<PreviewLutRequest, 'key' | 'settings' | 'grainSeed' | 'stampDate'>;
+type Selection = Pick<PreviewLutRequest, 'key' | 'settings' | 'grainSeed' | 'stampDate' | 'square'>;
 type PreparedLut = Required<Pick<PreviewLutRequest, 'assetKey' | 'planes'>>;
 const MAX_PREPARED_LOOKS = 3;
 

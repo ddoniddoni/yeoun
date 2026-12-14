@@ -21,6 +21,9 @@ import { CameraPauseGate } from '../platform/camera/pauseGate';
 import { exportOriginalComparison, exportPhoto } from '../rendering/adapters/exportPhoto';
 import { combineExposures } from '../rendering/adapters/doubleExposure';
 import { nextAspect, squareMaskHeight, type CaptureAspect } from '../domain/capture/aspect';
+import { ROLL_EXPOSURES, rollStage } from '../domain/roll/filmRoll';
+import { createFilmRollStore, rollPhotoDirectory } from '../platform/storage/filmRolls';
+import { FilmRollCard, FilmRollPanel, confirmDevelop } from './FilmRoll';
 import type { FilterStatus } from '../rendering/adapters/cameraLut';
 import { FilterControls, FilterPickerPanel, FilterAdjustmentPanel } from './FilterControls';
 import { CameraSheet } from './CameraSheet';
@@ -57,7 +60,7 @@ export function M0CameraScreen({ restored }: { restored?: RestoredCapture }) {
   const { width, fontScale } = useWindowDimensions();
   // Width owns the 3:4 frame. Controls and messages must never shrink the camera.
   const [previewWidth, setPreviewWidth] = useState(width);
-  const [panel, setPanel] = useState<'camera' | 'filter' | 'picker'>();
+  const [panel, setPanel] = useState<'camera' | 'filter' | 'picker' | 'rolls'>();
   const [position, setPosition] = useState<'front' | 'back'>('back');
   const device = useCameraDevice(position, { physicalDevices: ['wide-angle'] });
   const memoryStore = useCameraMemory();
@@ -103,6 +106,24 @@ export function M0CameraScreen({ restored }: { restored?: RestoredCapture }) {
   const [aspect, setAspect] = useState<CaptureAspect>('3:4');
   const square = aspect === '1:1';
   const squareMask = squareMaskHeight(previewWidth);
+  // Film roll: the mode is session-only; rolls persist in their own store across launches.
+  const [rollMode, setRollMode] = useState(false);
+  const [rolls] = useState(createFilmRollStore);
+  const rollState = useSyncExternalStore(rolls.subscribe, rolls.getSnapshot, rolls.getSnapshot);
+  useEffect(() => { void rolls.load(); }, [rolls]);
+  const [rollNotice, setRollNotice] = useState<string>();
+  const [rollBase, setRollBase] = useState<string>();
+  const [now, setNow] = useState(Date.now);
+  const developingRoll = rollState.rolls.some(roll => rollStage(roll, now) === 'developing');
+  useEffect(() => {
+    if (!developingRoll) return undefined;
+    const id = setInterval(() => setNow(Date.now()), 30_000);
+    return () => clearInterval(id);
+  }, [developingRoll]);
+  useEffect(() => { if (foreground) setNow(Date.now()); }, [foreground]);
+  const loadedRoll = rollState.rolls.find(roll => roll.readyAt === undefined);
+  const rollLeft = ROLL_EXPOSURES - (loadedRoll?.shots.length ?? 0);
+  const rollUnavailable = rollMode && rollState.phase !== 'ready';
   const comparisonContext = `${cameraSettingsKey(settings)}/${filterRevision}/${grainSeed}/${device?.id ?? 'none'}/${foreground}/${aspect}`;
   const markReady = useCallback(() => { readyRef.current = true; setReady(true); }, []);
   const markStopped = useCallback(() => { readyRef.current = false; setReady(false); }, []);
@@ -145,7 +166,7 @@ export function M0CameraScreen({ restored }: { restored?: RestoredCapture }) {
   const filterReady = currentFilterStatus?.phase === 'ready';
   const captureUnavailable = !permission.hasPermission || !device || !ready ||
     !foreground || !!cameraError || busy || !canCapture || overlayOpen || returning || comparison.active || !metering.ready || metering.busy || panel !== undefined;
-  const shutterDisabled = captureUnavailable || !filterReady;
+  const shutterDisabled = captureUnavailable || !filterReady || rollUnavailable;
   const shutterStatus = busy ? 'processing' : captureUnavailable || currentFilterStatus?.phase === 'error'
     ? 'unavailable' : filterReady ? 'ready' : 'preparing';
   const meteringDisabled = assistDisabled || comparison.active;
@@ -171,6 +192,10 @@ export function M0CameraScreen({ restored }: { restored?: RestoredCapture }) {
     catch { setReturnError('보관한 사진을 정리하지 못했어요. 사진은 유지돼요. 다시 시도해 주세요.'); }
     finally { discardPending.current = false; setReturning(false); }
   };
+  useEffect(() => {
+    if (panel !== 'rolls' || rollBase) return;
+    void rollPhotoDirectory().then(setRollBase, () => setRollNotice('필름 보관함을 열지 못했어요. 앱을 다시 열어 주세요.'));
+  }, [panel, rollBase]);
   const controlsHidden = overlayOpen || panel !== undefined;
   const settingsDisabled = busy || !canCapture || returning || memory.switching;
   // Sideways drags on the viewfinder step through the same order as the quick strip.
@@ -216,8 +241,18 @@ export function M0CameraScreen({ restored }: { restored?: RestoredCapture }) {
     if (shutterDisabled || !exposure) return false;
     haptic('shutter');
     const firstExposure = doubleMode && !controller.state.exposure;
-    void (firstExposure ? controller.captureFirstExposure(settings, position, grainSeed, flashMode, exposure)
-      : controller.capture(settings, position, grainSeed, flashMode, exposure, aspect)).then(() => {
+    setRollNotice(undefined);
+    const keep = async (output: Parameters<typeof rolls.addShot>[0], snapshot: Parameters<typeof rolls.addShot>[1]) => {
+      const result = await rolls.addShot(output, snapshot);
+      const message = result.sent ? `${ROLL_EXPOSURES}장을 다 찍었어요. 현상을 맡겼어요.` : `필름에 담았어요 · ${result.remaining}장 남음`;
+      setRollNotice(message); AccessibilityInfo.announceForAccessibility(message);
+    };
+    const task: Promise<unknown> = firstExposure ? controller.captureFirstExposure(settings, position, grainSeed, flashMode, exposure)
+      // Each frame on the roll gets its own grain, light leak and dust, as on real film.
+      : rollMode ? controller.captureToRoll(settings, position, grainSeed, flashMode, exposure, aspect, keep)
+        .then(kept => { if (kept) setGrainSeed(createGrainSeed()); })
+      : controller.capture(settings, position, grainSeed, flashMode, exposure, aspect);
+    void task.then(() => {
       if (controller.state.phase === 'cancelled') setGrainSeed(createGrainSeed());
       if (firstExposure && controller.state.exposure) AccessibilityInfo.announceForAccessibility('첫 번째 컷을 담았어요. 겹쳐 찍을 두 번째 컷을 찍어 주세요.');
     });
@@ -367,6 +402,21 @@ export function M0CameraScreen({ restored }: { restored?: RestoredCapture }) {
                   <Text style={[styles.frameToolText, zoom.value > zoom.range.min && { color: theme.accent }]}>{zoomLabel(zoom.value)}</Text>
                 </Pressable> : <View />}
                 <View style={styles.frameToolGroup}>
+                  <Pressable accessibilityRole="button"
+                    accessibilityLabel={rollMode ? `필름 롤 켜짐, ${rollLeft}장 남음` : '필름 롤 꺼짐'}
+                    accessibilityHint={rollMode ? '다시 누르면 찍은 사진을 바로 보는 방식으로 돌아가요.'
+                      : '켜면 찍은 사진이 바로 보이지 않고 24장 롤에 쌓여요. 현상이 끝나면 볼 수 있어요.'}
+                    accessibilityState={{ disabled: settingsDisabled || countdown !== undefined }}
+                    disabled={settingsDisabled || countdown !== undefined}
+                    onPress={() => {
+                      haptic('select'); setRollNotice(undefined);
+                      setRollMode(value => !value);
+                      AccessibilityInfo.announceForAccessibility(rollMode ? '필름 롤을 껐어요.' : `필름 롤을 켰어요. ${rollLeft}장 남았어요.`);
+                    }}
+                    style={({ pressed }) => [styles.frameTool, pressed && styles.pressed,
+                      (settingsDisabled || countdown !== undefined) && styles.disabled]}>
+                    <Text style={[styles.frameToolText, rollMode && { color: theme.accent }]}>{rollMode ? `필름 ${rollLeft}` : '필름'}</Text>
+                  </Pressable>
                   <Pressable accessibilityRole="button" accessibilityLabel={`화면 비율 ${square ? '정사각형' : '3:4'}`}
                     accessibilityHint="3:4와 정사각형을 오가요. 저장 사진도 같은 비율로 잘려요."
                     accessibilityState={{ disabled: settingsDisabled || countdown !== undefined }}
@@ -413,6 +463,13 @@ export function M0CameraScreen({ restored }: { restored?: RestoredCapture }) {
         <View style={styles.deck}>
           <FilterControls settings={settings} disabled={settingsDisabled} onSelect={selectFilter}
             onBrowse={() => { if (!settingsDisabled) setPanel('picker'); }} onOpen={() => setPanel('filter')} />
+          <FilmRollCard rolls={rollState.rolls} now={now} rollMode={rollMode} disabled={settingsDisabled || rollState.phase !== 'ready'}
+            onOpen={() => setPanel('rolls')} onDevelop={roll => confirmDevelop(roll, () => {
+              void rolls.develop(roll.id).then(() => setRollNotice('현상을 맡겼어요. 끝나면 필름 보관함에서 볼 수 있어요.'),
+                () => setRollNotice('현상을 맡기지 못했어요. 다시 시도해 주세요.'));
+            })} />
+          {rollMode && rollState.phase === 'error' ? <Text accessibilityRole="alert" style={styles.error}>
+            필름 보관함을 열지 못해 필름 모드로 찍을 수 없어요. 앱을 다시 열어 주세요.</Text> : null}
           {cameraError ? <View style={styles.notice}>
             <Text accessibilityRole="alert" style={styles.error}>{cameraError}</Text>
             <CameraAction label="카메라 다시 연결" onPress={() => { setReady(false); setCameraError(undefined); setFilterRevision(value => value + 1); }} />
@@ -457,11 +514,12 @@ export function M0CameraScreen({ restored }: { restored?: RestoredCapture }) {
       <Text accessibilityLiveRegion="polite" numberOfLines={2} style={[styles.captureStatus, { height: 32 * fontScale }]}>
         {countdown !== undefined ? '셔터를 다시 누르면 타이머를 취소해요'
           : comparison.active ? '원본 비교 중 · 비교를 끄면 촬영할 수 있어요' : metering.busy ? metering.message
-          : state.phase !== 'idle' ? LABELS[state.phase] : timerNote ?? (!doubleMode ? ' '
-            : held ? '이중 노출 · 두 번째 컷이 첫 컷 위에 겹쳐져요' : '이중 노출 · 첫 번째 컷을 찍어 주세요')}
+          : state.phase !== 'idle' ? LABELS[state.phase] : timerNote ?? rollNotice ?? (doubleMode
+            ? held ? '이중 노출 · 두 번째 컷이 첫 컷 위에 겹쳐져요' : '이중 노출 · 첫 번째 컷을 찍어 주세요'
+            : rollMode ? `필름 롤 · ${rollLeft}장 남음 · 현상 전에는 사진이 보이지 않아요` : ' ')}
       </Text>
     </View>
-    {panel && !overlayOpen ? <CameraSheet title={panel === 'camera' ? '촬영 설정' : panel === 'picker' ? '필터' : '나의 색감'}
+    {panel && !overlayOpen ? <CameraSheet title={panel === 'camera' ? '촬영 설정' : panel === 'picker' ? '필터' : panel === 'rolls' ? '필름 보관함' : '나의 색감'}
       previewVisible={panel === 'picker'} onClose={() => {
       comparison.release(); setPanel(undefined);
     }}>
@@ -483,7 +541,17 @@ export function M0CameraScreen({ restored }: { restored?: RestoredCapture }) {
           if (!__DEV__ || !foreground || discardPending.current || ['picking', 'importing', 'capturing', 'rendering', 'saving-gallery'].includes(controller.state.phase)) return;
           setPanel(undefined); setReady(false); setDiagnosticsOpen(true);
         }} /> : null}
-      </> : panel === 'picker' ? <FilterPickerPanel compact settings={settings} disabled={settingsDisabled || !foreground} onSelect={selectFilter} /> : <>
+      </> : panel === 'rolls' ? <FilmRollPanel rolls={rollState.rolls} now={now} base={rollBase}
+        onReveal={roll => { haptic('success'); void rolls.reveal(roll.id).catch(() => undefined); }}
+        onSave={async (roll, shot) => {
+          if (!rollBase) throw new Error('ROLL_DIRECTORY');
+          await saveToGallery({ uri: rollBase + shot.name, width: shot.width, height: shot.height, bytes: shot.bytes });
+          haptic('success');
+          // The gallery already has it; a failed record only means the button may offer saving again.
+          await rolls.markSaved(roll.id, shot.name).catch(() => undefined);
+        }}
+        onDelete={roll => { void rolls.deleteRoll(roll.id).catch(() => setRollNotice('롤을 지우지 못했어요. 다시 시도해 주세요.')); }} />
+      : panel === 'picker' ? <FilterPickerPanel compact settings={settings} disabled={settingsDisabled || !foreground} onSelect={selectFilter} /> : <>
         {currentFilterStatus?.phase === 'error' ? <View style={styles.notice}>
           <Text accessibilityRole="alert" style={styles.error}>{currentFilterStatus.message}</Text>
           <CameraAction label="색감 다시 불러오기" disabled={settingsDisabled} onPress={() => setFilterRevision(value => value + 1)} />
@@ -550,8 +618,8 @@ const useStyles = createThemedStyles(theme => StyleSheet.create({
   squareMask: { position: 'absolute', left: 0, right: 0, backgroundColor: theme.photoMatte },
   squareRegion: { position: 'absolute', left: 0, right: 0 },
   ghost: { width: '100%', height: '100%', opacity: 0.5 },
-  frameTool: { minWidth: 48, height: 48, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center' },
-  frameToolText: { color: theme.onPhoto, backgroundColor: theme.photoOverlay, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 14,
+  frameTool: { minWidth: 48, height: 48, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center' },
+  frameToolText: { color: theme.onPhoto, backgroundColor: theme.photoOverlay, paddingHorizontal: 8, paddingVertical: 6, borderRadius: 14,
     overflow: 'hidden', fontSize: 13, fontWeight: '600', fontVariant: ['tabular-nums'] },
   filterNoticeText: { color: theme.onPhoto, fontSize: 12, lineHeight: 18, textAlign: 'center',
     backgroundColor: theme.photoOverlay, paddingHorizontal: 12, paddingVertical: 8, borderRadius: theme.controlRadius },

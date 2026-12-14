@@ -16,7 +16,8 @@ internal class RecoveryFiles(private val context: Context) {
     val root = directory()
     return File(root, name).canonicalFile.also { require(it.parentFile == root) { "RECOVERY_PATH" } }
   }
-  private fun working(uri: String): File {
+  // Shared with RollFiles: only the app's own working JPEGs can be kept.
+  fun working(uri: String): File {
     val url = Uri.parse(uri)
     require(url.scheme == "file") { "RECOVERY_PATH" }
     val file = File(requireNotNull(url.path)).canonicalFile
@@ -41,7 +42,7 @@ internal class RecoveryFiles(private val context: Context) {
     require(size > 0) { "RECOVERY_SIZE" }
     return size to hash.digest().joinToString("") { "%02x".format(it.toInt() and 0xff) }
   }
-  private fun copy(source: File, target: File): Pair<Long, String> {
+  fun copy(source: File, target: File): Pair<Long, String> {
     require(!target.exists()) { "RECOVERY_EXISTS" }
     val expected = digest(source)
     require(target.createNewFile()) { "RECOVERY_CREATE" }

@@ -1,5 +1,15 @@
 # 03. 기술 설계와 구현 계약
 
+## 2026-12-15 필름 롤과 현상 — 저장소와 소유권
+
+- 파일: 로컬 YeounPhotoImport 모듈에 `RollFiles.swift/kt`를 추가했다. iOS Application Support/yeoun-rolls(isExcludedFromBackup), Android noBackupFilesDir/yeoun-rolls. 복구 journal(yeoun-recovery)·작업 cache·공유 cache와 분리된다. 함수: `rollDirectoryAsync`, `keepRollFileAsync(uri, name)`(작업 cache의 `filtered(-n).jpg`만 받아 SHA-256 검증 복사, 이름은 `shot-<uuid>.jpg`), `pruneRollFilesAsync(keep)`. 복사·검증은 RecoveryFiles의 `working`/`copy`를 공유한다. 사진 바이트는 JS로 넘어오지 않는다. **네이티브 재빌드가 필요하다.**
+- 기록: 같은 폴더의 `rolls.db`(SQLite, `film_roll(id, payload)`, user_version 1). 롤당 JSON 한 행이며 `parseRoll`이 화이트리스트로 다시 만든다(이름 패턴, 24장 이하, 중복 금지, sentAt/readyAt 짝, 해상도 제한).
+- 촬영: `CaptureController.captureToRoll`은 일반 촬영과 같은 export(같은 필터·질감·비율·이중 노출 합성)를 만든 뒤 `keep` 콜백(`FilmRollStore.addShot` → native 복사 → 기록 쓰기)에 넘기고, 작업 파일을 모두 지운다. 결과 화면·편집 복구 journal·갤러리 저장은 없다. 기록 쓰기 실패나 크기 불일치면 복사본을 지우고 그 컷은 세지 않는다. 컷마다 grain seed를 새로 뽑아 빛샘·먼지 위치가 컷마다 다르다.
+- 현상: 24번째 컷이나 '현상 맡기기'에서 `sentAt`, `readyAt = sentAt + 1시간`(개발 빌드 1분)을 기록한다. 단계는 저장값이 아니라 `rollStage(roll, now)`로 계산한다(shooting/developing/developed). 알림 권한·백그라운드 작업은 쓰지 않으며 앱이 열려 있을 때 30초마다, 앞으로 돌아올 때 갱신한다.
+- 정리: 로드 때 기록에 없는 `shot-*.jpg`를 지운다. 기록 하나라도 해석에 실패하면 그 사진을 고아로 오인하지 않도록 이번 실행에서는 정리를 하지 않는다. 롤 삭제는 기록을 먼저 지우고 파일을 정리한다.
+- 갤러리 저장: 기존 `saveToGallery`(쓰기 전용 경로)를 롤 파일 URI로 호출한다. 성공한 뒤에만 체크 표시·햅틱과 `saved` 기록을 남긴다. 기록만 실패하면 사진 앱에는 있으나 버튼이 다시 저장을 제안할 수 있다.
+- 권한: 새 권한·패키지 없음. 롤 사진은 기기 밖으로 보내지 않는다(백업 제외).
+
 ## 2026-12-15 정사각 촬영 비율
 
 - 비율은 look 설정(`CameraSettings`)이 아니라 촬영 메타데이터다. `Snapshot.aspect`는 정사각일 때만 `'1:1'`로 기록되고 없으면 3:4다. 그래서 내 색감·설정 기억·레시피 fingerprint·초기화는 영향을 받지 않고, 재편집은 snapshot을 유지하므로 비율을 바꾸지 않는다.

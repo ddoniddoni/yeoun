@@ -50,6 +50,15 @@ test.each([
   expect(() => copyCameraSettings({ ...settings, lookVersion: unbundled })).toThrow();
 });
 
+// 2026-12-15: noir's shadows were opened after it was merged; the first revision stays loadable.
+test('noir pins its opened-shadow revision and keeps the first one retained', () => {
+  const settings = cameraSettings('scene-noir');
+  expect(settings.lookVersion).toBe('0.2.0-draft');
+  expect(copyCameraSettings({ ...settings, lookVersion: '0.1.0-draft' }).lookVersion).toBe('0.1.0-draft');
+  expect(() => copyCameraSettings({ ...settings, lookVersion: '0.3.0-draft' })).toThrow();
+  expect(cameraSettings('portrait-mono').lookVersion).toBe('0.1.0-draft');
+});
+
 test('original bypasses style and defaults come from the selected look while explicit zero is preserved', () => {
   expect(cameraSettings('original').intensity).toBe(0);
   expect(cameraSettings('light-afternoon').intensity).toBe(0.9);

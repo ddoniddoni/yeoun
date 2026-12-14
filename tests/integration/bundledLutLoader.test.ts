@@ -1,15 +1,16 @@
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import manifest from '../../assets/lut-drafts/lut-authoring-0.1.0/c0c18fe0c135ff6ee402d8dbef1dcfe162d509764dffb2cf11e0571e20fed6f6/filter-manifest.json';
+import manifest from '../../assets/lut-drafts/lut-authoring-0.1.0/daa752291c0162100c6db943a4bc49669ad77c5859bc5827af462ff8315fcc15/filter-manifest.json';
 import { createBundledDraftLutLoader, loadDraftLutPipeline } from '../../src/rendering/adapters/bundledLutLoader';
 import { createLutAtlas } from '../../src/rendering/reference/lutAtlas';
 import firstRetained from '../../assets/lut-drafts/lut-authoring-0.1.0/c0f1e92e3a92bcfa8945db7e8a720ad2d3a247fdc7d4af1451db17c06484e8a6/filter-manifest.json';
 import secondRetained from '../../assets/lut-drafts/lut-authoring-0.1.0/c8ea7f44914526b054178910ff80954d4707e9b7e0a3f00f8df7f3d2c08c6969/filter-manifest.json';
+import monoRetained from '../../assets/lut-drafts/lut-authoring-0.1.0/c0c18fe0c135ff6ee402d8dbef1dcfe162d509764dffb2cf11e0571e20fed6f6/filter-manifest.json';
 
 // Metro's actual .lut packaging and native decode are separate device checks.
 jest.mock('../../src/rendering/assets/bundledLuts', () => {
-  const source = require('../../assets/lut-drafts/lut-authoring-0.1.0/c0c18fe0c135ff6ee402d8dbef1dcfe162d509764dffb2cf11e0571e20fed6f6/filter-manifest.json');
+  const source = require('../../assets/lut-drafts/lut-authoring-0.1.0/daa752291c0162100c6db943a4bc49669ad77c5859bc5827af462ff8315fcc15/filter-manifest.json');
   return {
     bundledLutManifest: source,
     bundledLutExpectation: { sourceSeedSha256: source.sourceSeedSha256,
@@ -18,7 +19,7 @@ jest.mock('../../src/rendering/assets/bundledLuts', () => {
   };
 });
 jest.mock('../../src/platform/files/lutAssets', () => ({ readBundledLutBytes: jest.fn(), digestLutBytes: jest.fn() }));
-// Module IDs 101+ and 201+ stand for the first and second retained catalogs' .lut files.
+// Module IDs 101+, 201+ and 301+ stand for the first, second and third retained catalogs' .lut files.
 jest.mock('../../src/rendering/assets/retainedLuts', () => {
   const { RETAINED_CATALOGS } = jest.requireActual('../../src/domain/filters/retainedLooks');
   const catalog = (source: { sourceSeedSha256: string; assets: { filterId: string; lookVersion: string; path: string }[] }, base: number) => {
@@ -33,8 +34,10 @@ jest.mock('../../src/rendering/assets/retainedLuts', () => {
   };
   const first = require('../../assets/lut-drafts/lut-authoring-0.1.0/c0f1e92e3a92bcfa8945db7e8a720ad2d3a247fdc7d4af1451db17c06484e8a6/filter-manifest.json');
   const second = require('../../assets/lut-drafts/lut-authoring-0.1.0/c8ea7f44914526b054178910ff80954d4707e9b7e0a3f00f8df7f3d2c08c6969/filter-manifest.json');
+  const third = require('../../assets/lut-drafts/lut-authoring-0.1.0/c0c18fe0c135ff6ee402d8dbef1dcfe162d509764dffb2cf11e0571e20fed6f6/filter-manifest.json');
   return { retainedLutCatalogs: {
     [first.sourceSeedSha256]: catalog(first, 101), [second.sourceSeedSha256]: catalog(second, 201),
+    [third.sourceSeedSha256]: catalog(third, 301),
   } };
 });
 jest.mock('../../src/rendering/adapters/decodeLut', () => ({ decodeLutWithSkia: jest.fn() }));
@@ -118,3 +121,19 @@ test.each(['portrait-clear', 'food-cafe', 'retro-travel'])(
     expect(files.readBundledLutBytes).toHaveBeenCalledTimes(6);
   },
 );
+
+test('noir keeps its first black-and-white revision next to the opened-shadow one', async () => {
+  const read = (source: typeof manifest, path: string) =>
+    readFile(join(__dirname, '../../assets/lut-drafts', source.engineVersion, source.sourceSeedSha256, path));
+  const current = manifest.assets.find(asset => asset.filterId === 'scene-noir')!;
+  const first = monoRetained.assets.find(asset => asset.filterId === 'scene-noir')!;
+  expect([current.lookVersion, first.lookVersion]).toEqual(['0.2.0-draft', '0.1.0-draft']);
+  const [currentBytes, firstBytes] = await Promise.all([read(manifest, current.path), read(monoRetained, first.path)]);
+  files.readBundledLutBytes.mockImplementation(async (moduleId: number) => moduleId >= 301 ? firstBytes : currentBytes);
+  const loader = createBundledDraftLutLoader();
+  const load = (asset: { lookVersion: string }) =>
+    loader.load({ filterId: 'scene-noir', lookVersion: asset.lookVersion, engineVersion: manifest.engineVersion });
+  expect((await load(current)).asset.sha256).toBe(current.sha256);
+  expect((await load(first)).asset.sha256).toBe(first.sha256);
+  expect(current.sha256).not.toBe(first.sha256);
+});

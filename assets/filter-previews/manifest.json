@@ -1,5 +1,5 @@
 {
-  "sourceSeedSha256": "c0c18fe0c135ff6ee402d8dbef1dcfe162d509764dffb2cf11e0571e20fed6f6",
+  "sourceSeedSha256": "daa752291c0162100c6db943a4bc49669ad77c5859bc5827af462ff8315fcc15",
   "spatialBackend": "grain-bloom-retro-0.5.0",
   "backend": "CanvasKit 0.40.0 software; NOT native/GPU/capture/JPEG verification",
   "strength": "default",
@@ -167,7 +167,7 @@
       "fixture": "reference",
       "id": "scene-noir",
       "file": "scene-noir.png",
-      "lookVersion": "0.1.0-draft",
+      "lookVersion": "0.2.0-draft",
       "intensity": 1,
       "renderedFile": "reference--scene-noir.png"
     },

@@ -1,5 +1,6 @@
 import firstManifest from '../../../assets/lut-drafts/lut-authoring-0.1.0/c0f1e92e3a92bcfa8945db7e8a720ad2d3a247fdc7d4af1451db17c06484e8a6/filter-manifest.json';
 import secondManifest from '../../../assets/lut-drafts/lut-authoring-0.1.0/c8ea7f44914526b054178910ff80954d4707e9b7e0a3f00f8df7f3d2c08c6969/filter-manifest.json';
+import thirdManifest from '../../../assets/lut-drafts/lut-authoring-0.1.0/c0c18fe0c135ff6ee402d8dbef1dcfe162d509764dffb2cf11e0571e20fed6f6/filter-manifest.json';
 import { RETAINED_CATALOGS } from '../../domain/filters/retainedLooks';
 import type { LutManifestExpectation } from './lutManifest';
 
@@ -46,5 +47,9 @@ export const retainedLutCatalogs: Readonly<Record<string, RetainedLutCatalog>> =
     'luts/portrait-peach-5a060248b59e369e4ebbcc79ee7566c9b4cf6920f598573ba1de8fe08d451798.png': require('../../../assets/lut-drafts/lut-authoring-0.1.0/c8ea7f44914526b054178910ff80954d4707e9b7e0a3f00f8df7f3d2c08c6969/luts/portrait-peach-5a060248b59e369e4ebbcc79ee7566c9b4cf6920f598573ba1de8fe08d451798.lut'),
     'luts/food-table-0f266056128e288dcc5e7954995315692e3faac816ee0a345dc317c141a3d59e.png': require('../../../assets/lut-drafts/lut-authoring-0.1.0/c8ea7f44914526b054178910ff80954d4707e9b7e0a3f00f8df7f3d2c08c6969/luts/food-table-0f266056128e288dcc5e7954995315692e3faac816ee0a345dc317c141a3d59e.lut'),
     'luts/food-cafe-e847eaa500c25733d0f36b5c38e0c58dbb1f02479c4b9ed1ebf6a4c6f5a6c226.png': require('../../../assets/lut-drafts/lut-authoring-0.1.0/c8ea7f44914526b054178910ff80954d4707e9b7e0a3f00f8df7f3d2c08c6969/luts/food-cafe-e847eaa500c25733d0f36b5c38e0c58dbb1f02479c4b9ed1ebf6a4c6f5a6c226.lut'),
+  })),
+  [thirdManifest.sourceSeedSha256]: catalog(thirdManifest, Object.freeze({
+    'luts/identity-5f6daa0568b6ae9153b1d8af6b88c716904e0eed03b7d10b71ec78c09ae32a7a.png': require('../../../assets/lut-drafts/lut-authoring-0.1.0/c0c18fe0c135ff6ee402d8dbef1dcfe162d509764dffb2cf11e0571e20fed6f6/luts/identity-5f6daa0568b6ae9153b1d8af6b88c716904e0eed03b7d10b71ec78c09ae32a7a.lut'),
+    'luts/scene-noir-e353dcb10b234502bc1be4806f2bd30d128b80d8a66d17eb39e73e4da3df14be.png': require('../../../assets/lut-drafts/lut-authoring-0.1.0/c0c18fe0c135ff6ee402d8dbef1dcfe162d509764dffb2cf11e0571e20fed6f6/luts/scene-noir-e353dcb10b234502bc1be4806f2bd30d128b80d8a66d17eb39e73e4da3df14be.lut'),
   })),
 });

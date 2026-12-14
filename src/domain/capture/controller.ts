@@ -109,7 +109,7 @@ export class CaptureController {
     return Object.freeze({ id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
       capturedAt: now.toISOString(), stampDate: localStampDate(now), position, grainSeed, flashMode,
       sourceExposure: sourceExposure ? copyExposure(sourceExposure) : undefined, settings: copyCameraSettings(settings),
-      ...(aspect === '1:1' ? { aspect } : {}) });
+      ...(aspect !== '3:4' ? { aspect } : {}) });
   }
   /**
    * First half of a double exposure: keep the raw shot and a display guide, stay on the camera.

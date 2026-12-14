@@ -2,7 +2,11 @@
 export type Affine = readonly [number, number, number, number, number, number];
 export type SpatialGeometry = Readonly<{ width: number; height: number; forward: Affine; inverse: Affine }>;
 
-export function spatialGeometry(width: number, height: number, transform: readonly number[], portrait = false, square = false): SpatialGeometry {
+/**
+ * `full` keeps the whole oriented image as the crop: imported photos and half-frame pairs are saved
+ * uncropped, so their effects must be laid out on the whole picture, not on a 3:4 part of it.
+ */
+export function spatialGeometry(width: number, height: number, transform: readonly number[], portrait = false, square = false, full = false): SpatialGeometry {
   'worklet';
   if (![width, height].every(value => Number.isInteger(value) && value > 0) ||
       transform.length !== 6 || !transform.every(Number.isFinite)) throw new Error('Invalid spatial geometry');
@@ -13,8 +17,8 @@ export function spatialGeometry(width: number, height: number, transform: readon
   const orientedWidth = Math.abs(a) * width + Math.abs(c) * height;
   const orientedHeight = Math.abs(b) * width + Math.abs(d) * height;
   const ratio = !portrait && orientedWidth > orientedHeight ? 4 / 3 : 3 / 4;
-  const cropWidth = Math.floor(Math.min(orientedWidth, orientedHeight * ratio));
-  const cropHeight = Math.floor(Math.min(orientedHeight, orientedWidth / ratio));
+  const cropWidth = full ? orientedWidth : Math.floor(Math.min(orientedWidth, orientedHeight * ratio));
+  const cropHeight = full ? orientedHeight : Math.floor(Math.min(orientedHeight, orientedWidth / ratio));
   // Square shots take the centred square of that 3:4 crop, so they match what the viewfinder shows.
   const w = square ? Math.min(cropWidth, cropHeight) : cropWidth;
   const h = square ? Math.min(cropWidth, cropHeight) : cropHeight;

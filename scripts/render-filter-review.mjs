@@ -24,6 +24,8 @@ const { values } = parseArgs({ options: {
   texture: { type: 'string' },
   // Square capture: the centred square of the 3:4 crop, as the app's square shots use.
   square: { type: 'boolean', default: false },
+  // Uncropped, as the app saves imported photos and half-frame pairs.
+  full: { type: 'boolean', default: false },
 }, allowPositionals: false });
 if (!values.fixtures || !values.out || !values.font) {
   throw new Error('Required: --fixtures sources.json --out artifacts/local/<run> --font font.ttf');
@@ -113,7 +115,7 @@ function bindSpatial(source, looked, settings, geometry, owned) {
     settings.vignette, settings.halation, settings.sharpness, settings.softness, settings.digitalNoise,
     settings.lightLeak, settings.dust, settings.aberration, settings.frame, settings.instant,
     settings.brightness, settings.contrast, settings.saturation, settings.warmth, settings.dateStamp ? 1 : 0, 261030,
-    ...colorGradeUniforms(settings), settings.fisheye, settings.edgeBlur, settings.prism,
+    ...colorGradeUniforms(settings), settings.fisheye, settings.edgeBlur, settings.prism, settings.slide,
   ], [source, looked, blurred]));
 }
 
@@ -134,7 +136,7 @@ try {
         resized.flush(); image.delete(); image = resized.makeImageSnapshot();
       } finally { paint.delete(); resized.dispose(); }
     }
-    const geometry = spatialGeometry(image.width(), image.height(), [1, 0, 0, 1, 0, 0], false, values.square);
+    const geometry = spatialGeometry(image.width(), image.height(), [1, 0, 0, 1, 0, 0], false, values.square, values.full);
     const columnWidth = 320, rowHeight = image.width() > image.height() ? 272 : 455;
     const sheet = CK.MakeSurface(columnWidth * 4, rowHeight * Math.ceil((looks.length + 1) / 4));
     if (!sheet) throw new Error('Cannot allocate proof sheet');

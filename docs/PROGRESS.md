@@ -1,6 +1,16 @@
 # 개발 진행 기록
 
-## 현재 상태 — 2026-12-15 렌즈 효과
+## 현재 상태 — 2026-12-15 하프·슬라이드 포맷
+
+- 요청: 사용자가 비교표의 남은 차이 중 하프·슬라이드 포맷을 요청했다(Dazz 대응). develop `f4f4eb0`에서 `feature/half-slide`로 진행했다. 새 패키지·권한·네이티브 변경·renderer/spatial 버전 변경 없음.
+- 동작: 비율 버튼이 3:4 → 1:1 → 하프. 하프는 두 컷을 찍어 하프 프레임 필름처럼 한 장으로 붙인다(세로로 든 촬영은 좌우, 가로는 위아래, 사이 검은 띠, 1,200만 화소 이하). 첫 컷 보관·정리는 이중 노출과 같은 경로이며 두 모드는 함께 켜지지 않는다. 질감 탭 '즉석 사진' 다음에 '슬라이드'(크림색 35mm 마운트, 둥근 3:2 창, 날짜 도장은 창 안).
+- 기존 결함 수정: 가져온 사진(framing 'full')의 효과 좌표가 가운데 3:4 crop 기준이어서 3:4가 아닌 사진의 테두리·즉석 사진·비네팅·날짜가 안쪽에 놓이던 문제를 `spatialGeometry(…, full)`로 고쳤다.
+- 변경 파일: src/domain/capture/aspect.ts, controller.ts, recovery.ts, src/rendering/reference/halfFrame.ts(신규), src/rendering/adapters/doubleExposure.ts(`joinHalfFrameJpegs`), src/platform/files/drafts.ts, src/rendering/shaders/mount.ts(신규), spatial.ts, src/rendering/reference/spatialGeometry.ts, src/rendering/adapters/exportPhoto.ts, spatialEffects.ts, src/domain/filters/retroControls.ts, cameraSettings.ts, effectSummary.ts, src/screens/M0CameraScreen.tsx, FilterControls.tsx, CameraIcon.tsx, scripts/render-filter-review.mjs(`--full`), 테스트 5개(halfSlide 신규, orientation, recoveryStore, controller, spatialEffects), 문서 5개.
+- 실제 명령과 결과: `npm run typecheck`(`tsc --noEmit -p .`) 오류 12개(기존과 동일). `npm test -- --runInBand`(`jest --runInBand`) 621개 중 36개 실패, 실패 목록이 직전 실행과 완전히 같다(새 테스트 6개 통과). CanvasKit에서 합성 SkSL 컴파일과 uniform slot(59 float, slide 마지막) 확인. 검수 렌더(`artifacts/local/half-review/`, git 제외)로 세로·가로·정사각의 슬라이드 창과 창 안 날짜 도장, CanvasKit으로 대신 붙인 하프 쌍(좌우·위아래)과 `--full` 테두리 위치를 직접 확인. develop 트리와 이 브랜치로 같은 사진 5장 × 19개 look을 질감 기본값과 즉석 사진·테두리·먼지 켬의 두 조합으로 렌더(슬라이드 0, 카메라 3:4 crop)해 PNG 210개가 바이트 단위로 같았다.
+- 미확인(NOT_RUN): 기기에서 하프 촬영·Skia 합치기(실제 `joinHalfFrameJpegs`는 기기 Skia에서만 실행), 미리보기·저장본 일치, 12MP 두 장 합치기 메모리, lint, 빌드.
+- 다음 후보(자동 시작 안 함): 비교표 후보는 모두 끝났다. 남은 차이는 음식 수평 안내(센서 패키지 승인 필요).
+
+## 이전 기록 — 2026-12-15 렌즈 효과
 
 - 요청: 사용자가 비교표의 남은 차이 중 렌즈 효과를 요청했다(Dazz 대응). develop `8e1e206`에서 `feature/lens-effects`로 진행했다. 새 패키지·권한·네이티브 변경·renderer/spatial 버전 변경 없음.
 - 동작: 질감 탭(색 번짐 다음)에 '어안'(모서리를 유지하는 barrel 왜곡, 중심 최대 2배), '주변 흐림'(가운데 선명, 바깥쪽 최대 긴 변 0.9% 반지름, 픽셀마다 돌린 19탭), '프리즘'(밝은 부분의 오른쪽 위 무지개 잔상). 테두리·인화지·날짜 도장·입자·비네팅은 휘지 않는다. 상세 수식은 `docs/02_FILTER_ENGINE.md`.

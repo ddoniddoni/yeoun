@@ -77,7 +77,7 @@ export function parseRecovery(raw: string, fingerprint: string): RecoveryRecord 
     snapshot: { id: value.id, capturedAt: value.capturedAt, position: value.position, flashMode: value.flashMode,
       grainSeed: value.grainSeed, stampDate: value.stampDate, settings,
       sourceExposure: value.sourceExposure === undefined ? undefined : copyExposure(object(value.sourceExposure) as ExposureReading),
-      ...(aspect === '1:1' ? { aspect } : {}) },
+      ...(aspect && aspect !== '3:4' ? { aspect } : {}) },
     draft: { ...dimensions(draft), orientation: draft.orientation, mirrored: draft.mirrored, imported },
     source: file(data.source, 'source'), output: { ...file(data.output, 'output'), ...dimensions(object(data.output)) } };
 }

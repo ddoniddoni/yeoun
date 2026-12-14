@@ -73,7 +73,7 @@ function renderStyledJpeg(input: Uint8Array, style: JpegStyle, maxEdge?: number,
       if (hasSpatial) {
         const resources = createSpatialResources(); drawing.push(...resources.owned);
         shader = bindSpatialSource(resources, source, shader, style.settings,
-          spatialGeometry(image.width(), image.height(), [a!, b!, c!, d!, tx!, ty!], false, framing === 'square'), style.grainSeed, drawing, style.stampDate);
+          spatialGeometry(image.width(), image.height(), [a!, b!, c!, d!, tx!, ty!], false, framing === 'square', framing === 'full'), style.grainSeed, drawing, style.stampDate);
       }
       const paint = Skia.Paint(); drawing.push(paint);
       paint.setShader(shader);

@@ -118,8 +118,8 @@
     },
     "filters": {
       "type": "array",
-      "minItems": 17,
-      "maxItems": 17,
+      "minItems": 19,
+      "maxItems": 19,
       "items": {
         "$ref": "#/$defs/filter"
       }

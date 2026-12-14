@@ -23,6 +23,8 @@ export const CAMERA_FILTERS = [
   { id: 'scene-rain', name: '비 온 뒤', caption: '젖은 청록, 또렷한 노란 포인트' },
   { id: 'time-night', name: '밤의 필름', caption: '호박빛 조명, 깊고 조용한 밤' },
   { id: 'scene-ending', name: '엔딩 크레딧', caption: '청록과 주황, 영화 같은 명암' },
+  { id: 'scene-noir', name: '느와르', caption: '깊은 검정, 어둡게 가라앉은 하늘' },
+  { id: 'portrait-mono', name: '흑백 편지', caption: '열린 그림자, 부드러운 회색의 인물' },
 ] as const;
 export type CameraFilterId = typeof CAMERA_FILTERS[number]['id'];
 /**
@@ -41,6 +43,7 @@ export const CAMERA_COLLECTIONS: readonly { name: string; ids: readonly CameraFi
   { name: '여행', ids: ['light-afternoon', 'time-summer', 'retro-travel', 'scene-ending'] },
   { name: '레트로', ids: ['time-diary', 'retro-film', 'retro-digital'] },
   { name: '야간', ids: ['scene-dawn', 'time-night'] },
+  { name: '흑백', ids: ['scene-noir', 'portrait-mono'] },
 ];
 export type CameraSettings = RenderSettings & RetroControls & ToneControls & Readonly<{
   filterId: CameraFilterId;

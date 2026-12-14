@@ -1,4 +1,4 @@
-import manifest from '../../assets/lut-drafts/lut-authoring-0.1.0/56bbe40a76fd7c12ce88f2dad9544033386a25acc2cd9fa1f8a489185a7af284/filter-manifest.json';
+import manifest from '../../assets/lut-drafts/lut-authoring-0.1.0/c0c18fe0c135ff6ee402d8dbef1dcfe162d509764dffb2cf11e0571e20fed6f6/filter-manifest.json';
 import { parseLutManifest } from '../../src/rendering/assets/lutManifest';
 import { CAMERA_FILTERS, cameraSettings } from '../../src/domain/filters/cameraSettings';
 
@@ -10,7 +10,7 @@ test('the shipped manifest contains every selectable look at its exact camera ve
   for (const filter of CAMERA_FILTERS) {
     if (filter.id !== 'original') lookVersions.set(filter.id, cameraSettings(filter.id).lookVersion);
   }
-  expect(parseLutManifest(manifest, { ...expected, lookVersions }).assets).toHaveLength(18);
+  expect(parseLutManifest(manifest, { ...expected, lookVersions }).assets).toHaveLength(20);
 });
 
 test('mixed look revisions remain pinned per filter instead of accepting any supported version', () => {

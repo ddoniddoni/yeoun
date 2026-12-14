@@ -1,8 +1,9 @@
 {
-  "sourceSeedSha256": "56bbe40a76fd7c12ce88f2dad9544033386a25acc2cd9fa1f8a489185a7af284",
+  "sourceSeedSha256": "c0c18fe0c135ff6ee402d8dbef1dcfe162d509764dffb2cf11e0571e20fed6f6",
   "spatialBackend": "grain-bloom-retro-0.5.0",
   "backend": "CanvasKit 0.40.0 software; NOT native/GPU/capture/JPEG verification",
   "strength": "default",
+  "textures": {},
   "maxEdge": 320,
   "grainSeed": 317,
   "stampDate": 261030,
@@ -10,7 +11,7 @@
     "69c153b559e367d09a3472137c17ad2720adea95d3312d222cb29c2bb04365eb",
     "db3714777ba449606f870cbfb27761b9e35dcf29af4a0939387ae229813aa6ea",
     "aedf6b7d66659059e9b101bc6e16d7087c983abe6824771918635ded2da09d75",
-    "1b3c240c2691db1c936a4fc88dfefc5d245591db03262913778c34d8626e612b"
+    "fe47223ba0d20dd16cf648289782ea57c0705f7efa85630d29cc745255d0b58a"
   ],
   "fixtures": [
     {
@@ -161,6 +162,22 @@
       "lookVersion": "0.4.0-draft",
       "intensity": 0.9,
       "renderedFile": "reference--food-cafe.png"
+    },
+    {
+      "fixture": "reference",
+      "id": "scene-noir",
+      "file": "scene-noir.png",
+      "lookVersion": "0.1.0-draft",
+      "intensity": 1,
+      "renderedFile": "reference--scene-noir.png"
+    },
+    {
+      "fixture": "reference",
+      "id": "portrait-mono",
+      "file": "portrait-mono.png",
+      "lookVersion": "0.1.0-draft",
+      "intensity": 1,
+      "renderedFile": "reference--portrait-mono.png"
     }
   ],
   "referenceSha256": "bc6cf5458defbb98b4155245520bcdc0d63e057271469980fd4821c90552a2c1",

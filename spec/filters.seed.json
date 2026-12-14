@@ -3,7 +3,7 @@
   "schemaVersion": 1,
   "status": "design-draft",
   "createdAt": "2026-10-27",
-  "description": "인물·푸드·여행·레트로·야간용 17종 제작 초안. 공식 앱 색감 예시를 참고한 독자 LUT이며 색감 승인과 실기기 검증 전.",
+  "description": "인물·푸드·여행·레트로·야간용 19종 제작 초안. 공식 앱 색감 예시를 참고한 독자 LUT이며 색감 승인과 실기기 검증 전.",
   "renderContractVersion": "0.1.0",
   "lutContract": {
     "size": 33,
@@ -1916,6 +1916,178 @@
         "2026-10-30 사진 비교 개정: 전역 노출 상승 대신 중간톤 곡선으로 밝기를 조절하고 중성축/최상단 계조를 유지. 데스크톱 사진 검수이며 기기 촬영·저장 및 최종 사용자 색감 승인 대기.",
         "2026-11-11: 커피의 낮은 중간톤은 깊게, 흰 잔과 디저트의 밝은 면은 깨끗하게 분리. 파랑/초록의 과도한 탈색을 덜어 회색 막 느낌을 줄인다. 흐림·추가 노이즈 없음.",
         "2026-12-14 grade 개정: 중성축은 그대로 두고 색상 압축·색상별 밝기·명암별 채도·밀도로 룩을 구분. 데스크톱 렌더 관찰이며 기기 촬영·저장 및 최종 사용자 색감 승인 대기."
+      ]
+    },
+    {
+      "id": "scene-noir",
+      "collection": "scene",
+      "name": "느와르",
+      "caption": "깊은 검정, 어둡게 가라앉은 하늘",
+      "lookVersion": "0.1.0-draft",
+      "status": "design-draft",
+      "lut": null,
+      "authoring": {
+        "colorSpace": "srgb-encoded",
+        "exposureEv": 0,
+        "saturation": 0,
+        "toneCurve": [
+          [
+            0,
+            0
+          ],
+          [
+            0.18,
+            0.1
+          ],
+          [
+            0.4,
+            0.33
+          ],
+          [
+            0.65,
+            0.68
+          ],
+          [
+            0.85,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "shadowTintRgb": [
+          0,
+          0,
+          0
+        ],
+        "highlightTintRgb": [
+          0,
+          0,
+          0
+        ],
+        "hueBands": [],
+        "grade": {
+          "hueLuma": [
+            {
+              "centerDeg": 215,
+              "halfWidthDeg": 60,
+              "gain": -0.4
+            },
+            {
+              "centerDeg": 25,
+              "halfWidthDeg": 35,
+              "gain": 0.12
+            },
+            {
+              "centerDeg": 110,
+              "halfWidthDeg": 45,
+              "gain": -0.1
+            }
+          ]
+        }
+      },
+      "defaults": {
+        "intensity": 1,
+        "grain": 0.35,
+        "bloom": 0,
+        "vignette": 0.15,
+        "halation": 0,
+        "sharpness": 0.1,
+        "softness": 0,
+        "digitalNoise": 0,
+        "lightLeak": 0,
+        "dust": 0,
+        "dateStamp": false
+      },
+      "notes": [
+        "빨강·주황 필터를 끼운 흑백 필름처럼 파란 하늘은 어둡게, 피부는 밝게",
+        "검정은 깊게, 흰색은 끝까지 열어 둔다",
+        "붉은 번짐·빛샘처럼 색이 있는 질감은 기본으로 켜지 않는다",
+        "2026-12-15 흑백 추가: 채도 0으로 무채색만 출력하고, 색상별 밝기(grade.hueLuma)로 흑백 필름의 색 필터 효과를 낸다. 데스크톱 렌더 관찰이며 기기 촬영·저장 및 최종 사용자 색감 승인 대기."
+      ]
+    },
+    {
+      "id": "portrait-mono",
+      "collection": "portrait",
+      "name": "흑백 편지",
+      "caption": "열린 그림자, 부드러운 회색의 인물",
+      "lookVersion": "0.1.0-draft",
+      "status": "design-draft",
+      "lut": null,
+      "authoring": {
+        "colorSpace": "srgb-encoded",
+        "exposureEv": 0,
+        "saturation": 0,
+        "toneCurve": [
+          [
+            0,
+            0.03
+          ],
+          [
+            0.18,
+            0.22
+          ],
+          [
+            0.4,
+            0.44
+          ],
+          [
+            0.65,
+            0.67
+          ],
+          [
+            0.85,
+            0.86
+          ],
+          [
+            1,
+            0.97
+          ]
+        ],
+        "shadowTintRgb": [
+          0,
+          0,
+          0
+        ],
+        "highlightTintRgb": [
+          0,
+          0,
+          0
+        ],
+        "hueBands": [],
+        "grade": {
+          "hueLuma": [
+            {
+              "centerDeg": 25,
+              "halfWidthDeg": 40,
+              "gain": 0.1
+            },
+            {
+              "centerDeg": 215,
+              "halfWidthDeg": 60,
+              "gain": -0.12
+            }
+          ]
+        }
+      },
+      "defaults": {
+        "intensity": 1,
+        "grain": 0.12,
+        "bloom": 0.08,
+        "vignette": 0.06,
+        "halation": 0,
+        "sharpness": 0,
+        "softness": 0.12,
+        "digitalNoise": 0,
+        "lightLeak": 0,
+        "dust": 0,
+        "dateStamp": false
+      },
+      "notes": [
+        "낮은 대비와 살짝 뜬 검정으로 인물의 피부 결을 부드럽게",
+        "주황 쪽을 조금 밝혀 피부가 탁해지지 않게",
+        "2026-12-15 흑백 추가: 채도 0으로 무채색만 출력하고, 색상별 밝기(grade.hueLuma)로 흑백 필름의 색 필터 효과를 낸다. 데스크톱 렌더 관찰이며 기기 촬영·저장 및 최종 사용자 색감 승인 대기."
       ]
     }
   ]

@@ -33,15 +33,18 @@ const tiles = filterIllustrations.map((icon, index) => {
     <text x="66" y="123" text-anchor="middle" font-size="16" fill="${selected ? '#B84435' : '#776963'}">${icon.label}</text>
   </g>`;
 }).join('');
-const sheet = `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 900 900">
-  <rect width="900" height="900" fill="#FFF9F3"/>
+// The sheet grows with the number of rows so the footer never overlaps the last tiles.
+const footer = 150 + Math.ceil(filterIllustrations.length / 6) * 192;
+const sheetHeight = footer + 90;
+const sheet = `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="${Math.round(300 * sheetHeight / 900)}" viewBox="0 0 900 ${sheetHeight}">
+  <rect width="900" height="${sheetHeight}" fill="#FFF9F3"/>
   <g font-family="Apple SD Gothic Neo, sans-serif">
     <text x="32" y="64" font-size="32" font-weight="600" fill="#302A28">여운 · 필터 그림</text>
     <text x="32" y="99" font-size="16" fill="#776963">작은 인화지 위에, 각 색감의 한 장면</text>
     ${tiles}
-    <path d="M32 770h836" stroke="#E6D8CE"/>
-    <text x="32" y="807" font-size="15" fill="#776963">이름과 함께 고르는 18개의 사물 그림 · 같은 선, 다른 이야기</text>
-    <text x="32" y="835" font-size="13" fill="#776963">식별용 일러스트이며 실제 필터 처리 사진은 아닙니다.</text>
+    <path d="M32 ${footer}h836" stroke="#E6D8CE"/>
+    <text x="32" y="${footer + 37}" font-size="15" fill="#776963">이름과 함께 고르는 ${filterIllustrations.length}개의 사물 그림 · 같은 선, 다른 이야기</text>
+    <text x="32" y="${footer + 65}" font-size="13" fill="#776963">식별용 일러스트이며 실제 필터 처리 사진은 아닙니다.</text>
   </g>
 </svg>`;
 const sheetPath = path.join(sourceDir, 'contact-sheet.svg');

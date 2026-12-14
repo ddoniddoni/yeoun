@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { AccessibilityInfo, AppState, Linking, PanResponder, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { AccessibilityInfo, AppState, Image, Linking, PanResponder, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useCameraDevice, useCameraPermission, usePhotoOutput } from 'react-native-vision-camera';
 import { CaptureController, type CaptureState } from '../domain/capture/controller';
 import { restoredState, type RestoredCapture } from '../domain/capture/recovery';
@@ -19,6 +19,7 @@ import { sharePhoto } from '../platform/media/sharePhoto';
 import { pickLibraryPhoto, prepareLibraryPhoto, releasePickedPhoto } from '../platform/media/importPhoto';
 import { CameraPauseGate } from '../platform/camera/pauseGate';
 import { exportOriginalComparison, exportPhoto } from '../rendering/adapters/exportPhoto';
+import { combineExposures } from '../rendering/adapters/doubleExposure';
 import type { FilterStatus } from '../rendering/adapters/cameraLut';
 import { FilterControls, FilterPickerPanel, FilterAdjustmentPanel } from './FilterControls';
 import { CameraSheet } from './CameraSheet';
@@ -94,6 +95,9 @@ export function M0CameraScreen({ restored }: { restored?: RestoredCapture }) {
   const [timer, setTimer] = useState<TimerSeconds>(0);
   const [countdown, setCountdown] = useState<number>();
   const [timerNote, setTimerNote] = useState<string>();
+  // Double exposure: session-only mode. The controller holds the first shot; `held` shows its guide.
+  const [doubleMode, setDoubleMode] = useState(false);
+  const held = !!state.exposure;
   const comparisonContext = `${cameraSettingsKey(settings)}/${filterRevision}/${grainSeed}/${device?.id ?? 'none'}/${foreground}`;
   const markReady = useCallback(() => { readyRef.current = true; setReady(true); }, []);
   const markStopped = useCallback(() => { readyRef.current = false; setReady(false); }, []);
@@ -105,7 +109,7 @@ export function M0CameraScreen({ restored }: { restored?: RestoredCapture }) {
   // The restored session has one owner for this mounted screen, even if camera output props change.
   const [controller] = useState(() => new CaptureController({
     capture: snapshot => capturePhoto(photoOutputRef.current, snapshot), render: exportPhoto, renderOriginal: exportOriginalComparison,
-    save: saveToGallery, remove: removeFile,
+    save: saveToGallery, remove: removeFile, combine: combineExposures,
   }, setState, editRecovery, restored));
   useEffect(() => {
     const sub = AppState.addEventListener('change', next => {
@@ -206,8 +210,11 @@ export function M0CameraScreen({ restored }: { restored?: RestoredCapture }) {
     const exposure = preview.current?.captureExposure();
     if (shutterDisabled || !exposure) return false;
     haptic('shutter');
-    void controller.capture(settings, position, grainSeed, flashMode, exposure).then(() => {
+    const firstExposure = doubleMode && !controller.state.exposure;
+    void (firstExposure ? controller.captureFirstExposure(settings, position, grainSeed, flashMode, exposure)
+      : controller.capture(settings, position, grainSeed, flashMode, exposure)).then(() => {
       if (controller.state.phase === 'cancelled') setGrainSeed(createGrainSeed());
+      if (firstExposure && controller.state.exposure) AccessibilityInfo.announceForAccessibility('첫 번째 컷을 담았어요. 겹쳐 찍을 두 번째 컷을 찍어 주세요.');
     });
     return true;
   };
@@ -242,7 +249,7 @@ export function M0CameraScreen({ restored }: { restored?: RestoredCapture }) {
     haptic('select'); setCountdown(timer);
     AccessibilityInfo.announceForAccessibility(`${timer}초 뒤에 촬영해요. 셔터를 다시 누르면 취소돼요.`);
   };
-  const importDisabled = settingsDisabled || !foreground || diagnosticsOpen || metering.busy;
+  const importDisabled = settingsDisabled || !foreground || diagnosticsOpen || metering.busy || held;
   const importPhoto = () => {
     if (importDisabled || discardPending.current) return;
     setPanel(undefined); setReady(false);
@@ -307,6 +314,11 @@ export function M0CameraScreen({ restored }: { restored?: RestoredCapture }) {
                 active={foreground && !cameraError && !overlayOpen && !importing} settings={comparison.previewSettings} grainSeed={grainSeed} filterRequestKey={filterRequestKey}
                 onFilterStatus={setFilterStatus} onReady={markReady} onStopped={markStopped}
                 onRunningChange={onRunningChange} onError={onCameraError} onInfo={setInfo} onZoom={setZoomState} />
+              {/* A composition guide only: the saved photo blends both raw shots, then applies the look. */}
+              {state.exposure ? <View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants"
+                style={StyleSheet.absoluteFill}>
+                <Image source={{ uri: state.exposure.uri }} resizeMode="cover" style={styles.ghost} />
+              </View> : null}
               {grid ? <CameraGrid /> : null}
               <FrameCorners />
               <Pressable accessible={false} importantForAccessibility="no" style={StyleSheet.absoluteFill}
@@ -342,16 +354,32 @@ export function M0CameraScreen({ restored }: { restored?: RestoredCapture }) {
                   style={({ pressed }) => [styles.frameTool, pressed && styles.pressed, !zoomEnabled && styles.disabled]}>
                   <Text style={[styles.frameToolText, zoom.value > zoom.range.min && { color: theme.accent }]}>{zoomLabel(zoom.value)}</Text>
                 </Pressable> : <View />}
-                <Pressable accessibilityRole="button" accessibilityLabel={timer === 0 ? '타이머 꺼짐' : `타이머 ${timer}초`}
-                  accessibilityHint="끔, 3초, 10초 순서로 바뀌어요."
-                  accessibilityState={{ disabled: settingsDisabled || countdown !== undefined }}
-                  disabled={settingsDisabled || countdown !== undefined}
-                  onPress={() => { haptic('select'); setTimerNote(undefined);
-                    setTimer(TIMER_STEPS[(TIMER_STEPS.indexOf(timer) + 1) % TIMER_STEPS.length]!); }}
-                  style={({ pressed }) => [styles.frameTool, pressed && styles.pressed,
-                    (settingsDisabled || countdown !== undefined) && styles.disabled]}>
-                  <Text style={[styles.frameToolText, timer > 0 && { color: theme.accent }]}>{timer === 0 ? '타이머' : `${timer}초`}</Text>
-                </Pressable>
+                <View style={styles.frameToolGroup}>
+                  <Pressable accessibilityRole="button"
+                    accessibilityLabel={!doubleMode ? '이중 노출 꺼짐' : held ? '이중 노출, 두 번째 컷 차례' : '이중 노출, 첫 번째 컷 차례'}
+                    accessibilityHint={!doubleMode ? '켜면 두 컷을 한 장에 겹쳐 찍어요.' : held ? '누르면 첫 번째 컷을 지우고 다시 찍어요.' : '다시 누르면 이중 노출을 꺼요.'}
+                    accessibilityState={{ disabled: settingsDisabled || countdown !== undefined }}
+                    disabled={settingsDisabled || countdown !== undefined}
+                    onPress={() => {
+                      haptic('select');
+                      if (held) { void controller.releaseExposure(); AccessibilityInfo.announceForAccessibility('첫 번째 컷을 지웠어요.'); }
+                      else setDoubleMode(value => !value);
+                    }}
+                    style={({ pressed }) => [styles.frameTool, pressed && styles.pressed,
+                      (settingsDisabled || countdown !== undefined) && styles.disabled]}>
+                    <Text style={[styles.frameToolText, doubleMode && { color: theme.accent }]}>{!doubleMode ? '이중' : held ? '이중 2/2' : '이중 1/2'}</Text>
+                  </Pressable>
+                  <Pressable accessibilityRole="button" accessibilityLabel={timer === 0 ? '타이머 꺼짐' : `타이머 ${timer}초`}
+                    accessibilityHint="끔, 3초, 10초 순서로 바뀌어요."
+                    accessibilityState={{ disabled: settingsDisabled || countdown !== undefined }}
+                    disabled={settingsDisabled || countdown !== undefined}
+                    onPress={() => { haptic('select'); setTimerNote(undefined);
+                      setTimer(TIMER_STEPS[(TIMER_STEPS.indexOf(timer) + 1) % TIMER_STEPS.length]!); }}
+                    style={({ pressed }) => [styles.frameTool, pressed && styles.pressed,
+                      (settingsDisabled || countdown !== undefined) && styles.disabled]}>
+                    <Text style={[styles.frameToolText, timer > 0 && { color: theme.accent }]}>{timer === 0 ? '타이머' : `${timer}초`}</Text>
+                  </Pressable>
+                </View>
               </View> : null}
             </View>}
           </View>
@@ -403,7 +431,8 @@ export function M0CameraScreen({ restored }: { restored?: RestoredCapture }) {
       <Text accessibilityLiveRegion="polite" numberOfLines={2} style={[styles.captureStatus, { height: 32 * fontScale }]}>
         {countdown !== undefined ? '셔터를 다시 누르면 타이머를 취소해요'
           : comparison.active ? '원본 비교 중 · 비교를 끄면 촬영할 수 있어요' : metering.busy ? metering.message
-          : state.phase !== 'idle' ? LABELS[state.phase] : timerNote ?? ' '}
+          : state.phase !== 'idle' ? LABELS[state.phase] : timerNote ?? (!doubleMode ? ' '
+            : held ? '이중 노출 · 두 번째 컷이 첫 컷 위에 겹쳐져요' : '이중 노출 · 첫 번째 컷을 찍어 주세요')}
       </Text>
     </View>
     {panel && !overlayOpen ? <CameraSheet title={panel === 'camera' ? '촬영 설정' : panel === 'picker' ? '필터' : '나의 색감'}
@@ -491,6 +520,8 @@ const useStyles = createThemedStyles(theme => StyleSheet.create({
     fontFamily: theme.mono, fontSize: 12, fontVariant: ['tabular-nums'] },
   filterNotice: { position: 'absolute', left: 12, right: 12, bottom: 68, alignItems: 'center' },
   frameTools: { position: 'absolute', left: 8, right: 8, bottom: 8, flexDirection: 'row', justifyContent: 'space-between' },
+  frameToolGroup: { flexDirection: 'row' },
+  ghost: { width: '100%', height: '100%', opacity: 0.5 },
   frameTool: { minWidth: 48, height: 48, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center' },
   frameToolText: { color: theme.onPhoto, backgroundColor: theme.photoOverlay, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 14,
     overflow: 'hidden', fontSize: 13, fontWeight: '600', fontVariant: ['tabular-nums'] },

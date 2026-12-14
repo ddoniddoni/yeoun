@@ -1,5 +1,13 @@
 # 03. 기술 설계와 구현 계약
 
+## 2026-12-15 이중 노출의 파일 소유권과 합성
+
+- 흐름: 모드를 켜고 첫 셔터를 누르면 `CaptureController.captureFirstExposure`가 원본 JPEG(`<첫 id>/source.jpg`)와 `renderOriginal`로 만든 표시용 가이드(`comparison-original.jpg`, 무필터, 긴 변 1,600px, 3:4 crop)만 보관하고 `idle`로 돌아간다. 필터 적용·저장·복구 기록은 하지 않는다. 두 번째 `capture`는 촬영 직후 `combine` 포트로 두 원본을 합친 `<두 번째 id>/double-exposure.jpg`를 새 단일 source로 삼고 두 원본과 가이드를 지운다. 이후 필터 적용·재편집·원본 비교·편집 복구·갤러리 저장은 기존 단일 source 흐름 그대로다.
+- 합성(`src/rendering/adapters/doubleExposure.ts`): 두 JPEG를 각각 EXIF 방향만 중립화해 디코딩하고, 첫 컷의 방향 적용 전체 프레임 크기 surface에 첫 컷을 그린 뒤 두 번째 컷을 cover 배치(가운데, 비율 유지)하고 `BlendMode.Screen`으로 겹친다. encoded sRGB에서 `a + b - ab`. crop은 하지 않아 이후 export의 3:4 crop이 단일 촬영과 같다. JPEG 95로 인코딩한다. RN JS runtime의 자체 Skia context에서 동기 실행되며 camera texture/frame은 넘어오지 않는다. 컷마다 16MP 제한.
+- 상태: 보관 중인 첫 컷은 `CaptureState.exposure`(가이드 Output)로만 UI에 노출된다. 보관 중에는 앨범 가져오기를 막는다. 다시 누르기(`releaseExposure`), 버리기, close, 촬영 중단(epoch 변경)은 보관 파일을 모두 지운다. 합성 실패 시 두 원본을 모두 지우고 `failed`(재처리 없음)로 알린다. 첫 컷은 편집 복구에 기록되지 않아 앱이 종료되면 사라진다.
+- 미리보기: 가이드는 미리보기 위에 불투명도 50% 일반 합성으로 겹쳐 보이는 구도 안내다. 저장본의 Screen 합성·필터와 같은 결과가 아니다. 프레임 픽셀은 React state로 전달하지 않는다(파일 URI만).
+- 메모리: 합성 중 디코딩 이미지 2장과 전체 크기 surface/snapshot이 동시에 존재한다. 기기에서 최대 메모리와 소요 시간은 NOT_RUN.
+
 ## 2026-11-10 화면 테마
 
 - `domain/settings/appearance.ts`는 system/light/dark만 허용하는 schemaVersion1 payload와 AppearanceStore를 제공한다. 시작 읽기 중 선택 차단, 중복 읽기/쓰기 차단, 즉시 화면 적용·비동기 저장, 실패 후 명시 재시도, 손상/미래 버전 자동 덮어쓰기 방지를 분리한다. mock 재생성은 실제 종료 후 보존 검증이 아니다.

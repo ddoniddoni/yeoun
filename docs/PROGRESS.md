@@ -1,6 +1,15 @@
 # 개발 진행 기록
 
-## 현재 상태 — 2026-12-15 여러 장 일괄 적용
+## 현재 상태 — 2026-12-15 렌즈 효과
+
+- 요청: 사용자가 비교표의 남은 차이 중 렌즈 효과를 요청했다(Dazz 대응). develop `8e1e206`에서 `feature/lens-effects`로 진행했다. 새 패키지·권한·네이티브 변경·renderer/spatial 버전 변경 없음.
+- 동작: 질감 탭(색 번짐 다음)에 '어안'(모서리를 유지하는 barrel 왜곡, 중심 최대 2배), '주변 흐림'(가운데 선명, 바깥쪽 최대 긴 변 0.9% 반지름, 픽셀마다 돌린 19탭), '프리즘'(밝은 부분의 오른쪽 위 무지개 잔상). 테두리·인화지·날짜 도장·입자·비네팅은 휘지 않는다. 상세 수식은 `docs/02_FILTER_ENGINE.md`.
+- 변경 파일: src/rendering/shaders/lens.ts(신규), spatial.ts, src/rendering/reference/lens.ts(신규), src/domain/filters/retroControls.ts, cameraSettings.ts, effectSummary.ts, src/rendering/adapters/spatialEffects.ts, src/screens/FilterControls.tsx, CameraIcon.tsx(글리프 3개), scripts/render-filter-review.mjs, 테스트 2개(lens 신규, spatialEffects), 문서 5개.
+- 실제 명령과 결과: `npm run typecheck` 오류 12개(기존과 동일). `npm test -- --runInBand` 615개 중 36개 실패, 실패 목록이 직전 실행과 완전히 같다(새 테스트 3개 통과). CanvasKit에서 합성 SkSL 컴파일과 uniform slot(58 float, 렌즈 3개가 색 보정 뒤) 확인. develop 트리와 이 브랜치로 같은 25장(필터 3 × 사진 5, 즉석 사진·온도·날짜·스플릿 톤 포함, 렌즈 0)을 렌더해 바이트 단위 동일. 600px·1600px 검수 렌더로 어안·주변 흐림·프리즘·조합을 직접 확인했고, 첫 구현의 주변 흐림 반복 상을 발견해 회전 고리 방식으로 고쳤다. 결과는 `artifacts/local/lens-review/`(git 제외).
+- 미확인(NOT_RUN): 기기 미리보기·저장본 일치(특히 어안의 전면 미러·가로·정사각), 주변 흐림 켬 상태의 미리보기 프레임률, lint, 빌드.
+- 다음 후보(자동 시작 안 함): 하프·슬라이드 포맷, 음식 수평 안내(센서 패키지 승인 필요).
+
+## 이전 기록 — 2026-12-15 여러 장 일괄 적용
 
 - 요청: 사용자가 경쟁 앱 비교 후보 중 마지막인 여러 장 일괄 적용을 요청했다(VSCO 대응). develop `14cede6`에서 `feature/batch-apply`로 진행했다. 새 패키지·권한·네이티브 변경·DB·렌더링·버전 변경 없음.
 - 동작: 나의 색감 시트의 '앨범 사진 여러 장에 적용' → '여러 장에 적용' 시트에서 지금 색감 또는 내 색감 하나를 고르고 최대 20장을 선택. 고른 순서대로 한 장씩 준비·렌더·사진 앱 저장, 장마다 작업 파일과 picker 사본 삭제. 날짜 도장 없음, 장마다 새 입자 seed. 진행 표시(저장 개수는 저장 성공 뒤에만 증가), 멈추기(진행 중인 장까지), 앱 이탈 시 다음 장 전에 멈춤, 저장 권한 거부 시 즉시 멈추고 안내, 완료 요약·진동·낭독.

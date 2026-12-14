@@ -48,7 +48,7 @@ export function bindSpatialSource(resources: SpatialResources, source: SkShader,
   assertGrainSeed(seed);
   for (const value of [settings.intensity, settings.grain, settings.bloom, settings.vignette,
     settings.halation, settings.sharpness, settings.softness, settings.digitalNoise, settings.lightLeak, settings.dust,
-    settings.aberration, settings.frame, settings.instant]) {
+    settings.aberration, settings.frame, settings.instant, settings.fisheye, settings.edgeBlur, settings.prism]) {
     if (!Number.isFinite(value) || value < 0 || value > 1) throw new Error('Invalid spatial strength');
   }
   for (const value of [settings.brightness, settings.contrast, settings.saturation, settings.warmth]) {
@@ -75,7 +75,7 @@ export function bindSpatialSource(resources: SpatialResources, source: SkShader,
     settings.vignette, settings.halation, settings.sharpness, settings.softness, settings.digitalNoise,
     settings.lightLeak, settings.dust, settings.aberration, settings.frame, settings.instant,
     settings.brightness, settings.contrast, settings.saturation, settings.warmth, settings.dateStamp ? 1 : 0, stampDate,
-    ...grade,
+    ...grade, settings.fisheye, settings.edgeBlur, settings.prism,
   ], [source, looked, blurred]);
   owned.push(final); return final;
 }

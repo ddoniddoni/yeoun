@@ -1,6 +1,16 @@
 # 02. 필터와 렌더링 계약
 
-## 2026-12-15 색 번짐·테두리 질감 (현재 계약, 공간 효과에 추가)
+## 2026-12-15 보정 4종 (현재 계약, 공간 효과에 추가)
+
+`TONE_ADJUSTMENTS = brightness, contrast, saturation, warmth`. 각 -1~1, 기본 0. uniform 순서는 `… aberration, frame, brightness, contrast, saturation, warmth, dateStamp, stampDate`다.
+
+1. linear 단계(색 번짐 직후, 붉은 번짐 앞): `gain = (1+0.1w, 1, 1-0.1w) / dot(gain, luma)`, `linear = clamp(linear · gain · 2^(0.7·brightness))`. 둘 다 0이면 건너뛴다.
+2. encoded 단계(빛 번짐 뒤, 입자 앞): `v = clamp((v-0.5)·(1+0.5·contrast)+0.5)`, 이어서 `v = clamp(mix(luma(v), v, 1+saturation))`.
+3. 다른 효과처럼 master intensity 혼합 전에 한 번 적용한다. 원본 필터에서는 0으로 고정된다.
+4. 온도는 필터 제작의 무채색 축 계약(R=G=B 유지)의 예외다. seed/LUT에는 들어가지 않고 사용자가 고른 runtime 값에만 있다.
+5. 버전·호환은 아래 색 번짐·테두리 절의 4번과 같다(버전 유지, 누락 시 0, **HUMAN_REVIEW_PENDING**). CPU 참조는 `toneLinear`, `toneEncoded`.
+
+## 2026-12-15 색 번짐·테두리 질감 (공간 효과에 추가)
 
 `RETRO_AMOUNTS` 끝에 `aberration`, `frame`(둘 다 0~1, 기본 0)을 추가했다. 합성 셰이더 uniform 순서는 `… lightLeak, dust, aberration, frame, dateStamp, stampDate`다. 미리보기·저장·검수 스크립트가 같은 SkSL과 같은 순서를 쓴다.
 

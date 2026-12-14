@@ -7,6 +7,12 @@ export const NO_RETRO: RetroControls = {
   vignette: 0, halation: 0, sharpness: 0, softness: 0, digitalNoise: 0, lightLeak: 0, dust: 0, aberration: 0, frame: 0, dateStamp: false,
 };
 
+/** Signed corrections, -1..1 with 0 meaning untouched. Like the textures they shape the styled photo before the master mix. */
+export const TONE_ADJUSTMENTS = ['brightness', 'contrast', 'saturation', 'warmth'] as const;
+export type ToneAdjustment = typeof TONE_ADJUSTMENTS[number];
+export type ToneControls = Readonly<Record<ToneAdjustment, number>>;
+export const NO_TONE: ToneControls = { brightness: 0, contrast: 0, saturation: 0, warmth: 0 };
+
 /** Six decimal digits, captured in local calendar time before any async work. */
 export function localStampDate(date = new Date()): number {
   if (!Number.isFinite(date.getTime())) throw new Error('Invalid stamp date');
@@ -24,9 +30,10 @@ export function assertStampDate(value: number): void {
   }
 }
 
-export function hasSpatialEffects(settings: RetroControls & { grain: number; bloom: number }): boolean {
+export function hasSpatialEffects(settings: RetroControls & ToneControls & { grain: number; bloom: number }): boolean {
   'worklet';
   return settings.grain > 0 || settings.bloom > 0 || settings.dateStamp ||
     settings.vignette > 0 || settings.halation > 0 || settings.sharpness > 0 || settings.softness > 0 ||
-    settings.digitalNoise > 0 || settings.lightLeak > 0 || settings.dust > 0 || settings.aberration > 0 || settings.frame > 0;
+    settings.digitalNoise > 0 || settings.lightLeak > 0 || settings.dust > 0 || settings.aberration > 0 || settings.frame > 0 ||
+    settings.brightness !== 0 || settings.contrast !== 0 || settings.saturation !== 0 || settings.warmth !== 0;
 }

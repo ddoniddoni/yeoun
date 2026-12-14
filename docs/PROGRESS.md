@@ -1,6 +1,20 @@
 # 개발 진행 기록
 
-## 현재 상태 — 2026-12-15 새 질감 2종(F4)과 결과 화면(D4)
+## 현재 상태 — 2026-12-15 보정 4종(F5)과 브랜드 워드마크(D5 일부)
+
+- 요청/준비: 사용자가 F5·D5를 요청했다. PR #51 병합 후 clean develop `e26120a`에서 `feature/adjustments-brand`로 진행했다. 새 패키지·권한·네이티브 설정·seed·LUT 변경은 없다.
+- F5 보정: 밝기·대비·채도·온도 4종을 -100~+100(0 = 그대로)으로 조절한다. 조절 탭에서 강도 바로 뒤에 있고 10 단위로 움직이며 막대는 가운데에서 양쪽으로 채워진다. 내 색감·설정 기억·복구 스냅샷·결과 화면 칩(예: 밝기 +20)에 반영된다. 초기화하면 0으로 돌아간다.
+- F5 수식: 밝기 `2^(0.7·b)`(최대 ±0.7EV)와 온도(R·B ±10%, 밝기 보존 정규화)는 linear 단계에서 색 번짐 직후. 대비 `(v-0.5)·(1+0.5·c)+0.5`와 채도 `mix(luma, v, 1+s)`는 encoded 단계에서 빛 번짐 뒤, 입자 앞. 채도 -100은 흑백이다. 모두 강도 혼합 전에 적용되므로 필터 강도가 낮으면 보정도 그만큼 옅어지고, 원본(필터 없음)에는 적용되지 않는다.
+- F5 온도와 색막 원칙: 필터 자체는 여전히 무채색을 물들이지 않는다. 온도는 사용자가 직접 고른 보정이라 무채색도 따뜻하게/차갑게 바뀐다.
+- 호환: F4와 같은 방식이다. renderer/spatial 버전은 유지하고, 저장된 설정에 네 필드가 없으면 0으로 읽는다. 0일 때 결과가 바뀌지 않음을 아래 렌더 비교로 확인했다.
+- D5 워드마크: 화면마다 달랐던 표기("yeoun." / "여운 ·")를 `BrandMark` 하나로 통일했다. "yeoun" 글자, 코랄 점, 그 뒤로 살짝 어긋난 복숭아색 잔상(앱 아이콘의 잔상과 같은 발상)이다. 촬영 화면 헤더, 권한 안내 화면(크게), 설정 기억 로딩, 복구 화면에 쓴다. 권한 안내와 복구 화면에서는 잔상이 점 뒤에서 한 번 번져 나온다(동작 줄이기에서는 생략). 테마에 `afterglow` 색을 추가했다.
+- D5에서 미룬 것(승인 필요): (1) 전용 서체 — `expo-font`와 서체 파일(라이선스 확인)이 필요하다. (2) 스플래시 화면 — `expo-splash-screen` 설정과 네이티브 재구성이 필요하다. 지금은 시스템 서체로만 구성했다.
+- 변경 파일: src/domain/filters/retroControls.ts, cameraSettings.ts, effectSummary.ts, src/rendering/shaders/retro.ts, spatial.ts, src/rendering/adapters/spatialEffects.ts, src/rendering/reference/retro.ts, src/screens/BrandMark.tsx(신규), FilterControls.tsx, M0CameraScreen.tsx, CameraMemory.tsx, EditRecoveryGate.tsx, cameraTheme.ts, scripts/render-filter-review.mjs, 테스트 5개(spatialEffects, cameraMemory, cameraSettings, effectSummary, retroControls), 문서 5개.
+- 실제 명령과 결과: `node scripts/render-filter-review.mjs`를 풍경·야간 2장으로 실행. (a) 옵션 없이 3종/max-edge 600 → F4 때의 같은 조건 출력 3장과 `cmp` 바이트 동일(보정 0에서 결과 불변). (b) `--texture`로 밝기+대비 +100, 채도 -100, 온도 +100, 온도·밝기 -100을 각각 렌더(모두 exit 0, SkSL 컴파일 성공)하고 5장 비교판을 직접 읽어 방향과 세기가 의도와 맞음을 확인했다. CanvasKit 소프트웨어 렌더이며 기기·GPU·촬영 검증이 아니다. `git diff --check` 통과.
+- **NOT_RUN:** lint/typecheck/Jest(새·수정 테스트 포함)/JS·native build/기기 실행. 미확인: 실기기 미리보기와 저장본 일치, 조절 탭이 14개로 늘어난 가로 스크롤 사용성, 워드마크의 기기별 글자 폭·큰 글자·다크 모드 모양.
+- 다음: 재빌드 후 PR #47~#51과 이번 변경을 함께 기기 확인. 서체·스플래시 패키지 승인 여부. 미룬 D2 항목(화면 비율, 렌즈 전환).
+
+## 이전 기록 — 2026-12-15 새 질감 2종(F4)과 결과 화면(D4)
 
 - 요청/준비: 사용자가 F4·D4를 요청했다. PR #50 병합 후 clean develop `7f0c596`에서 `feature/texture-aberration-result-screen`으로 진행했다. 새 패키지·권한·네이티브 설정·seed·LUT 변경은 없다.
 - F4 색 번짐(aberration): 중심에서 멀수록 빨강을 바깥, 파랑을 안쪽에서 읽는 가로 색수차. LUT 적용·선명도/부드러움 뒤, 붉은 번짐·빛 번짐 앞의 linear 단계에서 채널 차이만 더한다. 평탄한 면과 무채색 면은 변하지 않고 경계에서만 갈라진다. 최대 100%에서 모서리 기준 긴 변의 약 0.8%.

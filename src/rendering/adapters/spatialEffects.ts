@@ -50,6 +50,9 @@ export function bindSpatialSource(resources: SpatialResources, source: SkShader,
     settings.aberration, settings.frame]) {
     if (!Number.isFinite(value) || value < 0 || value > 1) throw new Error('Invalid spatial strength');
   }
+  for (const value of [settings.brightness, settings.contrast, settings.saturation, settings.warmth]) {
+    if (!Number.isFinite(value) || value < -1 || value > 1) throw new Error('Invalid tone adjustment');
+  }
   if (settings.dateStamp) assertStampDate(stampDate);
   const small = bloomGeometry(geometry.width, geometry.height);
   let blurred = looked; // Unused child when both bloom and halation are off.
@@ -68,7 +71,8 @@ export function bindSpatialSource(resources: SpatialResources, source: SkShader,
     ...geometry.forward, geometry.width, geometry.height, small.scaleX, small.scaleY,
     settings.intensity, settings.grain, settings.bloom, seed, grain.resolution, grain.amplitude,
     settings.vignette, settings.halation, settings.sharpness, settings.softness, settings.digitalNoise,
-    settings.lightLeak, settings.dust, settings.aberration, settings.frame, settings.dateStamp ? 1 : 0, stampDate,
+    settings.lightLeak, settings.dust, settings.aberration, settings.frame,
+    settings.brightness, settings.contrast, settings.saturation, settings.warmth, settings.dateStamp ? 1 : 0, stampDate,
   ], [source, looked, blurred]);
   owned.push(final); return final;
 }

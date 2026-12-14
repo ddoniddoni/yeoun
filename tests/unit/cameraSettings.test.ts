@@ -1,5 +1,6 @@
 import seed from '../../spec/filters.seed.json';
 import { CAMERA_FILTERS, cameraSettings, cameraSettingsKey, copyCameraSettings } from '../../src/domain/filters/cameraSettings';
+import { NO_RETRO, hasSpatialEffects } from '../../src/domain/filters/retroControls';
 
 test('every curated seed look is selectable with matching copy, defaults and exact version', () => {
   expect(CAMERA_FILTERS.filter(filter => filter.id !== 'original').map(filter => filter.id).sort())
@@ -104,4 +105,18 @@ test('settings stored before aberration and frame existed read them as off; bad 
   const { dust, ...withoutDust } = cameraSettings('time-summer');
   expect(dust).toBeGreaterThanOrEqual(0);
   expect(() => copyCameraSettings(withoutDust as ReturnType<typeof cameraSettings>)).toThrow();
+});
+
+test('tone corrections are signed, default to untouched, and never apply to the original', () => {
+  const { brightness, contrast, saturation, warmth, ...stored } = cameraSettings('time-summer');
+  expect([brightness, contrast, saturation, warmth]).toEqual([0, 0, 0, 0]);
+  expect(copyCameraSettings(stored as ReturnType<typeof cameraSettings>)).toEqual(cameraSettings('time-summer'));
+  const tuned = copyCameraSettings({ ...cameraSettings('time-summer'), brightness: -1, warmth: 1 });
+  expect(tuned).toMatchObject({ brightness: -1, warmth: 1 });
+  expect(hasSpatialEffects({ ...tuned, ...NO_RETRO, grain: 0, bloom: 0 })).toBe(true);
+  expect(cameraSettingsKey(tuned)).not.toBe(cameraSettingsKey(cameraSettings('time-summer')));
+  for (const value of [NaN, -1.1, 1.1, null, '0.2']) {
+    expect(() => copyCameraSettings({ ...stored, brightness: 0, contrast: value, saturation: 0, warmth: 0 } as unknown as ReturnType<typeof cameraSettings>)).toThrow();
+  }
+  expect(copyCameraSettings({ ...cameraSettings('original'), brightness: 0.5 })).toMatchObject({ brightness: 0 });
 });

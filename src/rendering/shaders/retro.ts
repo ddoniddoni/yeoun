@@ -10,6 +10,10 @@ uniform float lightLeak;
 uniform float dust;
 uniform float aberration;
 uniform float frame;
+uniform float brightness;
+uniform float contrast;
+uniform float saturation;
+uniform float warmth;
 uniform float dateStamp;
 uniform float stampDate;
 
@@ -61,6 +65,22 @@ float3 fringeLook(float2 xy, float2 p, float3 color) {
   color.r += linearColor(looked.eval(xy + offset)).r - base.r;
   color.b += linearColor(looked.eval(xy - offset)).b - base.b;
   return clamp(color, 0.0, 1.0);
+}
+// Signed corrections, 0 = untouched. Brightness is up to +-0.7 EV and warmth a luminance-neutral
+// red/blue balance, both in linear light; contrast pivots on mid grey and saturation on luma, encoded.
+float3 toneLinear(float3 color) {
+  if (brightness == 0.0 && warmth == 0.0) return color;
+  float3 gain = float3(1.0 + 0.1 * warmth, 1.0, 1.0 - 0.1 * warmth);
+  gain /= dot(gain, float3(0.2126, 0.7152, 0.0722));
+  return clamp(color * gain * pow(2.0, 0.7 * brightness), 0.0, 1.0);
+}
+float3 toneEncoded(float3 color) {
+  if (contrast != 0.0) color = clamp((color - 0.5) * (1.0 + 0.5 * contrast) + 0.5, 0.0, 1.0);
+  if (saturation != 0.0) {
+    float y = dot(color, float3(0.2126, 0.7152, 0.0722));
+    color = clamp(mix(float3(y), color, 1.0 + saturation), 0.0, 1.0);
+  }
+  return color;
 }
 // Paper border width in oriented crop pixels: up to 6% of the short side.
 float frameBorder() { return frame * 0.06 * min(size.x, size.y); }

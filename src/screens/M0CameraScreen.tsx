@@ -24,6 +24,7 @@ import { FilterControls, FilterPickerPanel, FilterAdjustmentPanel } from './Filt
 import { CameraSheet } from './CameraSheet';
 import { CameraDiagnosticsScreen } from './CameraDiagnosticsScreen';
 import { CameraAction, FrameCorners, IconButton, ShutterButton } from './CameraControls';
+import { BrandMark } from './BrandMark';
 import { CameraIcon } from './CameraIcon';
 import { CaptureFlash, Countdown, FilterToast } from './CameraFeedback';
 import { CameraResultScreen } from './CameraResultScreen';
@@ -266,7 +267,7 @@ export function M0CameraScreen({ restored }: { restored?: RestoredCapture }) {
             <CameraIcon name="grid" size={21} color={grid ? theme.accent : theme.secondary} />
           </Pressable>
         </View>
-        <Text accessibilityRole="header" accessibilityLabel="여운" style={styles.brand}>yeoun<Text style={{ color: theme.shutter }}>.</Text></Text>
+        <BrandMark />
         <View style={[styles.toolbarGroup, styles.toolbarEnd]}>
           <IconButton icon="album" label="앨범 사진 가져오기" hint="사진 한 장에 필터를 적용하고 새 JPEG로 저장해요." disabled={importDisabled} onPress={importPhoto} />
           <IconButton icon="settings" label={memory.error ? '촬영 설정, 설정 기억 확인 필요' : '촬영 설정'}
@@ -279,6 +280,7 @@ export function M0CameraScreen({ restored }: { restored?: RestoredCapture }) {
         }}>
           <View style={styles.previewContent}>
             {!permission.hasPermission ? <View style={[styles.emptyFrame, { minHeight: previewWidth * 4 / 3 }]}>
+              <BrandMark size={40} arrive />
               <Text style={styles.welcome}>오늘의 빛을,{"\n"}오래 남을 색으로</Text>
               <Text style={styles.text}>눈앞의 순간에 색감을 더해 보세요.</Text>
               {permission.canRequestPermission
@@ -470,7 +472,6 @@ const useStyles = createThemedStyles(theme => StyleSheet.create({
   toolbarGroup: { width: 96, flexDirection: 'row', alignItems: 'center' }, toolbarEnd: { justifyContent: 'flex-end' },
   toolbarAction: { width: 48, height: 48, borderRadius: theme.controlRadius, alignItems: 'center', justifyContent: 'center' },
   toolbarSelected: { backgroundColor: theme.accentSoft },
-  brand: { color: theme.text, fontSize: 25, fontWeight: '700', letterSpacing: -1.3, flexShrink: 1 },
   viewfinderArea: { width: '100%', backgroundColor: theme.photoMatte },
   previewContent: { width: '100%' },
   frameLabel: { position: 'absolute', left: 12, right: 12, top: 12, flexDirection: 'row', justifyContent: 'space-between', gap: 8 },

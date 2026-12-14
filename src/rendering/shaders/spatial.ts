@@ -95,7 +95,7 @@ half4 main(float2 xy) {
   half4 original = source.eval(xy);
   if (intensity <= 0.0 || original.a <= 0.0) return original;
   float2 normalized = mapped(xy);
-  float3 linear = fringeLook(xy, normalized, detailLook(xy, linearColor(looked.eval(xy))));
+  float3 linear = toneLinear(fringeLook(xy, normalized, detailLook(xy, linearColor(looked.eval(xy)))));
   if (halation > 0.0) {
     float3 halo = bloomAt(normalized * bloomScale);
     float luminance = dot(linear, float3(0.2126, 0.7152, 0.0722));
@@ -104,7 +104,7 @@ half4 main(float2 xy) {
     linear = clamp(linear + edge * halation * float3(0.9, 0.14, 0.025), 0.0, 1.0);
   }
   if (bloom > 0.0) linear = clamp(linear + 0.6 * bloom * bloomAt(normalized * bloomScale), 0.0, 1.0);
-  float3 styled = encoded(linear);
+  float3 styled = toneEncoded(encoded(linear));
   if (grain > 0.0) {
     float y = dot(styled, float3(0.2126, 0.7152, 0.0722));
     float envelope = 0.35 + 0.65 * (1.0 - abs(2.0*y - 1.0));

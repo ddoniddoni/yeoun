@@ -1,9 +1,10 @@
-import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { Alert, Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { Alert, Keyboard, Pressable, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import { randomUUID } from 'expo-crypto';
 import { CAMERA_FILTERS, cameraSettingsKey, type CameraSettings } from '../domain/filters/cameraSettings';
 import { recipeName, recipeSettingsForContext, RECIPE_LIMIT, type Recipe } from '../domain/recipes/recipe';
 import { RecipesStore, type RecipeMutation } from '../domain/recipes/recipeStore';
+import { LOOK_CODE_LIMIT, LookCodeError, decodeLookCode, encodeLookCode, lookShareMessage } from '../domain/recipes/shareCode';
 import { recipeFingerprint } from '../storage/recipeCatalog';
 import { recipesRepository } from '../storage/recipesRepository';
 import { CameraAction, IconButton } from './CameraControls';
@@ -16,7 +17,7 @@ export function RecipesProvider({ children }: { children: ReactNode }) {
   useEffect(() => { void store.load(); }, [store]);
   return <RecipesContext.Provider value={store}>{children}</RecipesContext.Provider>;
 }
-type Editor = { kind: 'create' } | { kind: 'rename'; id: string };
+type Editor = { kind: 'create' } | { kind: 'rename'; id: string } | { kind: 'import' };
 export function settingsLabel(settings: CameraSettings): string {
   const name = CAMERA_FILTERS.find(filter => filter.id === settings.filterId)?.name ?? '원본';
   return settings.filterId === 'original' ? name : `${name} · 강도 ${Math.round(settings.intensity * 100)}%`;
@@ -43,6 +44,15 @@ export function RecipeControls({ settings, disabled, imported, onSelect }: {
   const [name, setName] = useState('');
   const [message, setMessage] = useState<string>();
   const [formError, setFormError] = useState<string>();
+  // Pasted share code: decoded as typed; the decoded name fills the name field until the person edits it.
+  const [code, setCode] = useState('');
+  const [nameEdited, setNameEdited] = useState(false);
+  const decoded = useMemo(() => {
+    if (!code.trim()) return undefined;
+    try { return { ok: true as const, ...decodeLookCode(code) }; }
+    catch (error) { return { ok: false as const, error: error instanceof LookCodeError ? error.message : '코드를 읽지 못했어요' }; }
+  }, [code]);
+  useEffect(() => { if (decoded?.ok && !nameEdited) setName(decoded.name); }, [decoded, nameEdited]);
   const pending = useRef(false);
   const mounted = useRef(false);
   const locked = disabled || state.phase !== 'ready';
@@ -53,6 +63,7 @@ export function RecipeControls({ settings, disabled, imported, onSelect }: {
   const start = (next: Editor, initialName: string) => {
     if (!canAct()) return;
     setEditor(next); setName(initialName); setFormError(undefined); setMessage(undefined); setExpanded(true);
+    setCode(''); setNameEdited(false);
   };
   const mutate = async (write: () => Promise<RecipeMutation>, success: string) => {
     if (!canAct()) return;
@@ -73,16 +84,38 @@ export function RecipeControls({ settings, disabled, imported, onSelect }: {
     let cleanName: string;
     try { cleanName = recipeName(name); }
     catch { setFormError('이름은 줄바꿈 없이 1~24자로 입력해 주세요'); return; }
-    if (editor.kind === 'create' && state.items.length >= RECIPE_LIMIT) {
+    if (editor.kind !== 'rename' && state.items.length >= RECIPE_LIMIT) {
       setFormError('내 색감은 100개까지 보관할 수 있어요. 쓰지 않는 색감을 먼저 삭제해 주세요'); return;
+    }
+    if (editor.kind === 'import') {
+      if (!decoded?.ok) { setFormError(decoded?.error ?? '받은 코드를 먼저 붙여 넣어 주세요'); return; }
+      const look = decoded.settings;
+      void mutate(() => store.create(cleanName, look), '받은 색감을 내 색감에 저장했어요');
+      return;
     }
     void mutate(() => editor.kind === 'create' ? store.create(cleanName, settings) : store.rename(editor.id, cleanName),
       editor.kind === 'create' ? '내 색감에 저장했어요' : '이름을 변경했어요');
+  };
+  const applyDecoded = () => {
+    if (!canAct() || !decoded?.ok) return;
+    onSelect(recipeSettingsForContext(decoded.settings, imported));
+    Keyboard.dismiss(); setEditor(undefined);
+    setMessage(imported && decoded.settings.dateStamp ? '받은 색감을 불러왔어요 · 가져온 사진의 날짜 도장은 꺼져 있어요' : '받은 색감을 불러왔어요');
+  };
+  // Only the name and settings leave the app, as text, through the system share sheet.
+  const share = async (recipe: Recipe) => {
+    if (!canAct() || !recipe.available) return;
+    let shared: string;
+    try { shared = lookShareMessage(recipe.name, encodeLookCode(recipe.name, recipe.settings)); }
+    catch { setFormError('이 색감은 코드로 만들 수 없어요'); return; }
+    try { await Share.share({ message: shared }); }
+    catch { if (mounted.current) setFormError('공유 창을 열지 못했어요. 잠시 뒤 다시 시도해 주세요'); }
   };
   const manage = (recipe: Recipe) => {
     if (!canAct()) return;
     Alert.alert(recipe.name, '저장한 색감 관리', [
       { text: '취소', style: 'cancel' },
+      ...(recipe.available ? [{ text: '코드로 공유', onPress: () => { void share(recipe); } }] : []),
       { text: '이름 변경', onPress: () => start({ kind: 'rename', id: recipe.id }, recipe.name) },
       { text: '삭제', style: 'destructive', onPress: () => {
         if (!canAct()) return;
@@ -113,20 +146,34 @@ export function RecipeControls({ settings, disabled, imported, onSelect }: {
     {message ? <Text accessibilityLiveRegion="polite" style={styles.note}>{message}</Text> : null}
     {expanded ? <>
       {editor ? <View style={styles.editor}>
-        <Text style={styles.label}>{editor.kind === 'create' ? '현재 색감 저장' : '색감 이름 변경'}</Text>
+        <Text style={styles.label}>{editor.kind === 'create' ? '현재 색감 저장' : editor.kind === 'import' ? '코드로 가져오기' : '색감 이름 변경'}</Text>
         {editor.kind === 'create' ? <Text style={styles.note}>{settingsLabel(settings)}{settings.dateStamp ? ' · 날짜 도장 켜짐' : ''}</Text> : null}
-        <TextInput accessibilityLabel="색감 이름" accessibilityHint="앞뒤 공백을 제외하고 1~24자"
-          value={name} onChangeText={value => { setName(value); setFormError(undefined); }} editable={!locked}
+        {editor.kind === 'import' ? <>
+          <TextInput accessibilityLabel="받은 색감 코드" accessibilityHint="받은 메시지 전체나 LOOK1로 시작하는 코드를 붙여 넣어요"
+            value={code} onChangeText={value => { setCode(value); setFormError(undefined); }} editable={!locked}
+            placeholder="받은 메시지나 LOOK1… 코드를 붙여 넣어 주세요" placeholderTextColor={theme.secondary}
+            style={[styles.input, styles.codeInput]} multiline textAlignVertical="top" selectionColor={theme.accent}
+            underlineColorAndroid="transparent" autoComplete="off" autoCorrect={false} autoCapitalize="none"
+            spellCheck={false} maxLength={LOOK_CODE_LIMIT * 2} />
+          {decoded?.ok ? <Text accessibilityLiveRegion="polite" style={styles.note}>
+            {settingsLabel(decoded.settings)}{decoded.settings.dateStamp ? ' · 날짜 도장 켜짐' : ''}</Text> : null}
+          {decoded && !decoded.ok ? <Text accessibilityRole="alert" style={styles.error}>{decoded.error}</Text> : null}
+        </> : null}
+        {editor.kind !== 'import' || decoded?.ok ? <TextInput accessibilityLabel="색감 이름" accessibilityHint="앞뒤 공백을 제외하고 1~24자"
+          value={name} onChangeText={value => { setName(value); setNameEdited(true); setFormError(undefined); }} editable={!locked}
           placeholder="예: 오후 산책" placeholderTextColor={theme.secondary} style={styles.input}
           selectionColor={theme.accent} underlineColorAndroid="transparent" autoComplete="off"
           autoCorrect={false} autoCapitalize="none" returnKeyType="done"
-          onSubmitEditing={submit} maxLength={96} />
-        <Text style={styles.note}>{[...name.trim()].length}/24자</Text>
+          onSubmitEditing={submit} maxLength={96} /> : null}
+        {editor.kind !== 'import' || decoded?.ok ? <Text style={styles.note}>{[...name.trim()].length}/24자</Text> : null}
         {formError ? <Text accessibilityRole="alert" style={styles.error}>{formError}</Text> : null}
-        <CameraAction primary label={editor.kind === 'create' ? '내 색감 저장' : '이름 변경'} disabled={locked} onPress={submit} />
+        <CameraAction primary label={editor.kind === 'rename' ? '이름 변경' : '내 색감 저장'}
+          disabled={locked || (editor.kind === 'import' && !decoded?.ok)} onPress={submit} />
+        {editor.kind === 'import' ? <CameraAction label="저장하지 않고 바로 불러오기" disabled={locked || !decoded?.ok} onPress={applyDecoded} /> : null}
         <CameraAction label="취소" disabled={state.phase === 'saving'} onPress={() => { Keyboard.dismiss(); setEditor(undefined); setFormError(undefined); }} />
       </View> : null}
       {state.phase === 'ready' && state.items.length === 0 ? <Text style={styles.note}>마음에 드는 색감을 조절하고 + 버튼으로 저장해 보세요</Text> : null}
+      {!editor ? <CameraAction icon="share" label="받은 색감 코드로 가져오기" disabled={locked} onPress={() => start({ kind: 'import' }, '')} /> : null}
       {state.items.length >= RECIPE_LIMIT ? <Text style={styles.note}>내 색감 100개를 모두 채웠어요. 쓰지 않는 색감을 삭제하면 새로 저장할 수 있어요</Text> : null}
       {state.items.map(recipe => {
         const matching = recipe.available && cameraSettingsKey(settings) === cameraSettingsKey(recipeSettingsForContext(recipe.settings, imported));
@@ -143,7 +190,7 @@ export function RecipeControls({ settings, disabled, imported, onSelect }: {
             <Text style={styles.note}>{recipe.available ? settingsLabel(recipe.settings) : recipe.reason}</Text>
             {matching ? <Text style={styles.note}>현재 조절값과 같아요</Text> : null}
           </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel={`${recipe.name} 이름 변경 또는 삭제`}
+          <Pressable accessibilityRole="button" accessibilityLabel={`${recipe.name} 코드로 공유, 이름 변경 또는 삭제`}
             accessibilityState={{ disabled: locked || !!editor }} disabled={locked || !!editor} onPress={() => manage(recipe)}
             style={({ pressed }) => [styles.manage, pressed && styles.pressed, (locked || !!editor) && styles.disabled]}>
             <Text style={styles.manageText}>관리</Text>
@@ -166,6 +213,7 @@ const useStyles = createThemedStyles(theme => StyleSheet.create({
   editor: { padding: 16, gap: 12, backgroundColor: theme.inset, borderRadius: 16 },
   input: { minHeight: 48, padding: 12, borderWidth: 1, borderColor: theme.secondary, borderRadius: theme.controlRadius,
     color: theme.text, backgroundColor: theme.surface, fontSize: 16 },
+  codeInput: { minHeight: 96, fontSize: 13, fontFamily: theme.mono },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: theme.controlRadius,
     borderWidth: 1, borderColor: theme.line, paddingLeft: 12, paddingRight: 4 },
   matching: { backgroundColor: theme.accentSoft },

@@ -1,5 +1,16 @@
 # 02. 필터와 렌더링 계약
 
+## 2026-12-15 HSL·스플릿 톤 (공간 효과에 추가)
+
+필드는 `src/domain/filters/colorGrade.ts`가 정한다. HSL은 6색(`red 0°, orange 30°, yellow 60°, green 120°, blue 225°, purple 285°`) × `Hue/Saturation/Luminance`의 18개, 각 -1~1, 기본 0(`redHue`, …, `purpleLuminance`). 스플릿 톤은 `shadowHue`, `highlightHue`(0~1 turn), `shadowTint`, `highlightTint`(0~1), `splitBalance`(-1~1). uniform은 날짜 도장 뒤에 `hslRed … hslPurple`(float3: 색조, 채도, 밝기), `shadowTone`, `highlightTone`(float2: hue, tint), `splitBalance`로 붙는다. 총 55 float이며 CanvasKit의 uniform slot 조회로 빈틈 없는 순서를 확인했다.
+
+1. 위치: encoded 단계에서 대비·채도(`toneEncoded`) 직후, 입자 앞. `styled = splitTone(hslShift(toneEncoded(encoded(linear))))`. 다른 효과처럼 master intensity 혼합 전에 한 번 적용하며, 원본 필터에서는 모두 0이다.
+2. HSL: encoded RGB의 HSV 색상 `h`로 band 가중치를 구한다. 각 band는 이웃 band 중심에서 0이 되는 `1 - smoothstep(0, 1, 거리/이웃까지 거리)`이고, 6개 가중치의 합은 모든 색상에서 1이다(부드러운 경계, 띠 생김 없음). 가중합 `(dh, ds, dl)`로 색조 `h + 30°·dh`, 채도 `clamp(s·(1+ds))`, 밝기 `l = dl·smoothstep(0, 0.25, s)`, `v' = l<0 ? v·2^(0.8l) : v^(2^(-0.8l))`(어둡게는 최대 ×0.57, 밝게는 클리핑 없는 감마). 무채색(`chroma ≤ 0.0001`)과 18개가 모두 0인 경우는 그대로 돌려준다.
+3. 스플릿 톤: `Y = luma(encoded)`, `pivot = 0.5 - 0.25·balance`, `w = smoothstep(pivot-0.4, pivot+0.4, Y)`. 각 hue의 순색에서 자기 luma를 뺀 밝기 0 색 벡터를 `0.16·(shadow·tint·(1-w) + highlight·tint·w)`만큼 더한 뒤 clamp한다. clamp 전에는 밝기가 바뀌지 않는다. 두 tint가 0이면 건너뛴다(hue·balance만으로는 바뀌지 않음).
+4. 버전·호환: 렌더러·spatial 버전과 LUT는 그대로다. 모든 값이 0이면 셰이더가 해당 단계를 건너뛰므로 develop과 같은 입력 25장의 검수 렌더가 바이트 단위로 같았다. 저장된 설정·레시피·복구에 필드가 없으면 0이다. 버전 유지 결정은 앞선 추가 효과와 같이 **HUMAN_REVIEW_PENDING**이다.
+5. CPU 참조: `src/rendering/reference/colorGrade.ts`(`bandWeight`, `hslShift`, `splitTone`). 데스크톱 CanvasKit에서 같은 SkSL을 375색 × 3개 설정으로 그려 참조와 비교한 최대 차이는 0.002(8비트 한 단계 미만)였다. 기기 GPU 결과는 NOT_RUN.
+6. 검수 스크립트: `render-filter-review.mjs --texture blueLuminance=-0.7,shadowHue=0.5,shadowTint=0.8,…`로 같은 키를 받는다.
+
 ## 2026-12-15 정사각 촬영의 crop 계약
 
 - 정사각 crop은 기존 3:4(가로 사진은 4:3) camera crop의 **가운데 정사각형**이다. 저장(`photoFrame(…, 'square')` = `centerSquare`), 저장 효과 좌표(`spatialGeometry(…, portrait, square=true)`), 미리보기 효과 좌표(`previewGeometry(…, square)`)가 같은 정의를 쓴다. 3:4 crop을 먼저 구한 뒤 짧은 변으로 자르므로 미리보기 스트림 비율이 3:4가 아니어도 뷰파인더에 보이는 정사각형과 같다.

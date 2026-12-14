@@ -1,6 +1,17 @@
 # 개발 진행 기록
 
-## 현재 상태 — 2026-12-15 필름 롤과 현상 연출
+## 현재 상태 — 2026-12-15 HSL·스플릿 톤
+
+- 요청: 사용자가 경쟁 앱 비교 후보 중 HSL과 스플릿 톤을 요청했다(VSCO 대응). develop `e37a357`에서 `feature/hsl-split-tone`으로 진행했다. 새 패키지·권한·네이티브 변경·DB 스키마·renderer/spatial 버전 변경 없음.
+- 동작: 필터 조절 시트의 효과 탭에 'HSL'(6색 점 × 색조·채도·밝기, -100~100, 'HSL 모두 초기화')과 '스플릿 톤'(그림자·하이라이트 각각 '색 없음'+8색 견본과 0~100 농도, 첫 선택 30, 균형 -100~100)을 추가했다. 촬영 화면과 결과 재편집 모두 같은 패널을 쓰며 내 색감·설정 기억·복구에 함께 저장된다. 결과 칩은 'HSL', '스플릿 톤'.
+- 렌더링: 합성 셰이더에서 대비·채도 직후, 입자 앞 encoded 단계에 `hslShift` → `splitTone`. uniform 23개(float3 6개, float2 2개, float 1개)를 날짜 도장 뒤에 붙였다. 값이 모두 0이면 단계를 건너뛴다. 상세 수식은 `docs/02_FILTER_ENGINE.md`.
+- 변경 파일: src/domain/filters/colorGrade.ts(신규), cameraSettings.ts, retroControls.ts, effectSummary.ts, src/rendering/shaders/colorGrade.ts(신규), spatial.ts, src/rendering/adapters/spatialEffects.ts, src/rendering/reference/colorGrade.ts(신규), src/screens/ColorGradeControls.tsx(신규), EffectAmount.tsx(신규, FilterControls에서 분리), FilterControls.tsx, CameraIcon.tsx(hsl·splitTone 글리프), M0CameraScreen.tsx, ResultFilterEditor.tsx, scripts/render-filter-review.mjs(grade 키), 테스트 3개(colorGrade 신규, effectSummary, spatialEffects), 문서 5개.
+- 실제 명령과 결과: `npm run typecheck` 오류 12개(기존과 동일한 TS2352 mock 캐스트). `npm test -- --runInBand` 598개 중 36개 실패, 실패 목록이 직전 실행과 완전히 같다(새 테스트 5개 통과).
+- 렌더 검증(데스크톱 CanvasKit, 기기 아님): ① 합성 SkSL 컴파일과 uniform slot 조회 — 55 float, 색 보정 블록이 `stampDate` 바로 뒤에 빈틈 없이 이어짐. ② 같은 SkSL을 375색 × 3개 설정으로 그려 CPU 참조와 비교, 최대 차이 0.002. ③ develop 트리와 이 브랜치로 같은 25장(3개 필터 × 5개 사진, 즉석 사진·온도·날짜 도장 포함)을 렌더해 바이트 단위 동일. ④ `render-filter-review.mjs`로 풍경·인물 2종·음식·야경에 HSL 2개 조합과 스플릿 톤 3개 조합을 렌더해 직접 확인(하늘 어둡게, 청록 그림자·주황 하이라이트, 균형 이동, 띠 없음). 결과는 `artifacts/local/grade-review/`(git 제외).
+- 미확인(NOT_RUN): 기기 미리보기·저장본 일치와 프레임률(HSL만 켜도 공간 합성 단계를 탐), 조절 UI의 실제 모습·터치·낭독, lint, 빌드.
+- 다음 후보(자동 시작 안 함): 2축 톤 패드, 여러 장 일괄 적용.
+
+## 이전 기록 — 2026-12-15 필름 롤과 현상 연출
 
 - 요청: 사용자가 필름 롤과 현상 연출을 요청했다(구닥·NOMO 대응). develop `0cdc224`에서 `feature/film-roll`로 진행했다. 새 npm 패키지·권한 없음. **로컬 네이티브 모듈 변경이 있어 iOS/Android 재빌드가 필요하다.**
 - 동작: 미리보기 우하단 '필름'(이번 실행만 유지)을 켜면 셔터가 결과 화면 대신 24장 롤에 사진을 쌓는다(남은 장수 표시, 컷마다 새 grain seed). 24장째나 '현상 맡기기'로 1시간(개발 빌드 1분) 현상. 필터 아래 카드가 촬영/현상 중/현상 완료를 보여 주고, 필름 보관함 시트에서 처음 연 현상된 롤은 사진이 어두운 현상액 빛에서 차례로 떠오르는 연출(2.6초, 140ms 간격, 동작 줄이기 시 생략)을 한 번 보여 준다. 크게 보기, 한 장/모두 사진 앱에 저장, 롤 지우기.

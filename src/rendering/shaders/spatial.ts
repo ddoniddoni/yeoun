@@ -1,3 +1,4 @@
+import { COLOR_GRADE_SKSL } from './colorGrade.ts';
 import { RETRO_SKSL } from './retro.ts';
 export const SPATIAL_BACKEND_VERSION = 'grain-bloom-retro-0.5.0';
 
@@ -66,6 +67,7 @@ uniform float grainResolution;
 uniform float grainAmplitude;
 ${COLOR}
 ${RETRO_SKSL}
+${COLOR_GRADE_SKSL}
 float hash(float2 cell) {
   cell = clamp(cell, float2(0.0), float2(1599.0));
   float h = mod(cell.x + cell.y * 131.0 + seed * 17.0, 4093.0);
@@ -104,7 +106,7 @@ half4 main(float2 xy) {
     linear = clamp(linear + edge * halation * float3(0.9, 0.14, 0.025), 0.0, 1.0);
   }
   if (bloom > 0.0) linear = clamp(linear + 0.6 * bloom * bloomAt(normalized * bloomScale), 0.0, 1.0);
-  float3 styled = toneEncoded(encoded(linear));
+  float3 styled = splitTone(hslShift(toneEncoded(encoded(linear))));
   if (grain > 0.0) {
     float y = dot(styled, float3(0.2126, 0.7152, 0.0722));
     float envelope = 0.35 + 0.65 * (1.0 - abs(2.0*y - 1.0));

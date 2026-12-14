@@ -1,4 +1,5 @@
 import { COLOR_GRADE_SKSL } from './colorGrade.ts';
+import { FLASH_SKSL } from './directFlash.ts';
 import { LENS_SKSL } from './lens.ts';
 import { MOUNT_SKSL } from './mount.ts';
 import { RETRO_SKSL } from './retro.ts';
@@ -72,6 +73,7 @@ ${RETRO_SKSL}
 ${COLOR_GRADE_SKSL}
 ${LENS_SKSL}
 ${MOUNT_SKSL}
+${FLASH_SKSL}
 float hash(float2 cell) {
   cell = clamp(cell, float2(0.0), float2(1599.0));
   float h = mod(cell.x + cell.y * 131.0 + seed * 17.0, 4093.0);
@@ -106,7 +108,7 @@ half4 main(float2 xy) {
   float2 lensP = fisheyePoint(normalized);
   float2 lensXy = xy + cropToSource(lensP - normalized);
   if (fisheye > 0.0) original = source.eval(lensXy);
-  float3 linear = toneLinear(prismLook(lensXy, lensP, fringeLook(lensXy, lensP, detailLook(lensXy, lensBase(lensXy, normalized)))));
+  float3 linear = flashLook(toneLinear(prismLook(lensXy, lensP, fringeLook(lensXy, lensP, detailLook(lensXy, lensBase(lensXy, normalized))))), lensP);
   if (halation > 0.0) {
     float3 halo = bloomAt(lensP * bloomScale);
     float luminance = dot(linear, float3(0.2126, 0.7152, 0.0722));

@@ -1,6 +1,16 @@
 # 개발 진행 기록
 
-## 현재 상태 — 2026-12-15 하프·슬라이드 포맷
+## 현재 상태 — 2026-12-15 직광 플래시
+
+- 요청: 사용자가 경쟁 앱 재비교(`docs/01_PRODUCT_DESIGN.md` '경쟁 앱 재비교')를 요청한 뒤 1순위인 디카 직광 플래시 룩을 요청했다. develop `91f23de`에서 `feature/flash-look`으로 진행했다. 새 패키지·권한·네이티브 변경·renderer/spatial 버전 변경 없음.
+- 동작: 질감 탭 '프리즘' 다음에 '직광 플래시'. 가운데는 밝고 평평하게, 가장자리와 검은 배경은 빠르게 어둡게, 색은 차갑게, 밝은 부분은 하얗게. 실제 플래시는 터뜨리지 않는다. 수식은 `docs/02_FILTER_ENGINE.md`.
+- 변경 파일: src/rendering/shaders/directFlash.ts(신규), spatial.ts, src/rendering/reference/directFlash.ts(신규), src/domain/filters/retroControls.ts, cameraSettings.ts, effectSummary.ts, src/rendering/adapters/spatialEffects.ts, src/screens/FilterControls.tsx, CameraIcon.tsx(글리프), scripts/render-filter-review.mjs, 테스트 3개(directFlash 신규, spatialEffects, halfSlide), 문서 5개.
+- 실제 명령과 결과: `npm run typecheck`(`tsc --noEmit -p .`) 오류 12개(기존과 동일). `npm test -- --runInBand`(`jest --runInBand`) 625개 중 36개 실패, 실패 목록이 직전 실행과 완전히 같다(새 테스트 3개와 `RETRO_AMOUNTS` 매개변수 1건 통과). CanvasKit에서 합성 SkSL 컴파일과 uniform slot(60 float, directFlash 마지막), GPU와 CPU 참조 최대 차이 0.002(1,500가지). develop 트리와 이 브랜치로 같은 PNG 50장(필터 3 × 사진 5, 즉석 사진·슬라이드·어안·스플릿 톤·온도 포함, 플래시 0)이 바이트 단위로 같았다. 600px 검수 렌더(`artifacts/local/flash-review/`, git 제외)로 모양을 직접 확인하며 두 번 고쳤다(효과가 약함, 검은 배경이 회색으로 뜸).
+- 작업 중 실수와 복구: 새 테스트를 처음에 기존 카메라 플래시 모드 테스트 파일(`tests/unit/flash.test.ts`)에 덮어썼다가 전체 Jest 테스트 수 감소로 발견해 git에서 원본을 복구했고, 새 테스트와 렌더링 파일은 `directFlash` 이름으로 분리했다.
+- 미확인(NOT_RUN): 기기 미리보기·저장본 일치, 실제 플래시와 함께 쓸 때의 결과, 미리보기 프레임률, lint, 빌드.
+- 다음 후보(자동 시작 안 함): 네컷 스트립, 내 색감 공유 코드, 필름 테두리·날짜 형식, 볼륨 버튼 셔터, 음식 수평 안내(센서 패키지 승인 필요).
+
+## 이전 기록 — 2026-12-15 하프·슬라이드 포맷
 
 - 요청: 사용자가 비교표의 남은 차이 중 하프·슬라이드 포맷을 요청했다(Dazz 대응). develop `f4f4eb0`에서 `feature/half-slide`로 진행했다. 새 패키지·권한·네이티브 변경·renderer/spatial 버전 변경 없음.
 - 동작: 비율 버튼이 3:4 → 1:1 → 하프. 하프는 두 컷을 찍어 하프 프레임 필름처럼 한 장으로 붙인다(세로로 든 촬영은 좌우, 가로는 위아래, 사이 검은 띠, 1,200만 화소 이하). 첫 컷 보관·정리는 이중 노출과 같은 경로이며 두 모드는 함께 켜지지 않는다. 질감 탭 '즉석 사진' 다음에 '슬라이드'(크림색 35mm 마운트, 둥근 3:2 창, 날짜 도장은 창 안).

@@ -7,7 +7,7 @@ export type TextureKey = 'grain' | 'bloom' | RetroAmount;
 export const EFFECT_LABELS: Readonly<Record<'intensity' | TextureKey | ToneAdjustment, string>> = {
   intensity: '강도', brightness: '밝기', contrast: '대비', saturation: '채도', warmth: '온도', grain: '입자', bloom: '빛 번짐', softness: '부드러움', vignette: '비네팅', halation: '붉은 번짐',
   sharpness: '선명도', digitalNoise: '디카 입자', lightLeak: '빛샘', dust: '먼지', aberration: '색 번짐', frame: '테두리', instant: '즉석 사진',
-  fisheye: '어안', edgeBlur: '주변 흐림', prism: '프리즘', slide: '슬라이드',
+  fisheye: '어안', edgeBlur: '주변 흐림', prism: '프리즘', slide: '슬라이드', directFlash: '직광 플래시',
 };
 const ORDER: readonly TextureKey[] = ['grain', 'bloom', ...RETRO_AMOUNTS];
 

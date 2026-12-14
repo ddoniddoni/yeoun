@@ -1,6 +1,17 @@
 # 개발 진행 기록
 
-## 현재 상태 — 2026-12-15 경쟁 앱 비교와 즉석 사진 액자
+## 현재 상태 — 2026-12-15 이중 노출
+
+- 요청: 사용자가 경쟁 앱 비교 후보 중 이중 노출을 요청했다(NOMO CAM 대응). develop `a71af38`에서 `feature/double-exposure`로 진행했다. 새 패키지·권한·네이티브 설정·DB 스키마·renderer 버전 변경은 없다.
+- 동작: 미리보기 우하단 '이중' 버튼(이번 실행만 유지) → 첫 컷은 원본과 표시용 가이드만 보관하고 카메라에 머문다 → 가이드가 미리보기 위에 50% 겹쳐 보인다 → 두 번째 컷을 찍으면 두 원본을 Skia `Screen`으로 합친 한 장이 새 source가 되어 기존 필터 적용·결과 화면·저장·재편집·원본 비교·편집 복구 흐름을 그대로 탄다. 필터는 두 번째 컷 시점 설정으로 한 번 적용. '이중 2/2'를 누르면 첫 컷을 지운다. 보관 중에는 앨범 가져오기 비활성.
+- 설계 이유: 합성을 필터 앞에서 끝내 source를 하나로 만들면 미리보기/저장 필터 계약, 재편집, 복구 기록(source 1개)을 바꾸지 않아도 된다. 첫 컷은 복구에 기록하지 않는다(앱 종료 시 사라짐).
+- 변경 파일: src/domain/capture/controller.ts(`captureFirstExposure`, `releaseExposure`, 선택 포트 `combine`, `CaptureState.exposure`), src/rendering/adapters/doubleExposure.ts(신규), src/rendering/reference/exposureBlend.ts(신규), src/platform/files/drafts.ts(`double-exposure.jpg`), src/screens/M0CameraScreen.tsx, tests/integration/controller.test.ts(이중 노출 5개), tests/unit/exposureBlend.test.ts(신규), 문서 5개.
+- 실제 명령과 결과: `npm run typecheck` 오류 12개(기존과 동일). `controller.test.ts` 39개 중 37개 통과, 실패 2개(`close after accepting an edit…`, `background during rendering…`)는 이번 변경 전부터 있던 실패다. `exposureBlend.test.ts` 2개 통과. 데스크톱 CanvasKit으로 같은 순서(첫 컷 → cover 배치한 두 번째 컷 Screen)로 인물+풍경, 어두운 피부 인물+야경을 합친 뒤 `render-filter-review.mjs`로 레트로 필름·느와르를 적용해 직접 확인했다(한쪽의 어두운 곳에 다른 컷이 비치고, 밝은 두 장은 옅어짐). RN Skia 어댑터 자체는 기기에서 실행하지 않았다.
+- 전체 Jest: `npm test -- --runInBand` 578개 중 36개 실패, 실패 목록이 직전 실행과 완전히 같다(새 실패 0). 새 테스트 7개 통과.
+- **NOT_RUN:** 기기 실행 전부(가이드 정렬, 전면 미러, 12MP 두 장 합성 시간·메모리), lint, 빌드.
+- 다음 후보(자동 시작 안 함): 정사각·즉석 촬영 비율, 필름 롤·현상 연출, HSL·스플릿 톤, 2축 톤 패드, 여러 장 일괄 적용.
+
+## 이전 기록 — 2026-12-15 경쟁 앱 비교와 즉석 사진 액자
 
 - 요청: 사용자가 "테스트 말고 다른 어플도 비교하면서" 고도화하라고 했다. develop `e41b15f`에서 `feature/instant-film-frame`으로 진행했다. 새 패키지·권한·네이티브 설정·DB 스키마 변경은 없다.
 - 비교: Dazz, Huji, NOMO, 구닥, VSCO, Foodie, B612, 1998 Cam, iPhone 사진 스타일의 공개 소개(앱스토어·기사)를 검색해 비교표와 후보를 `docs/01_PRODUCT_DESIGN.md`에 남겼다. 직접 설치·사용 비교는 하지 않았다. Huji식 컷마다 바뀌는 빛샘·먼지는 이미 grain seed로 동작하고 있었다.

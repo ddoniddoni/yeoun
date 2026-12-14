@@ -28,6 +28,8 @@ export type CaptureState = Readonly<{
   sharing?: boolean; shareError?: string;
   resolvingSave?: boolean;
   imported?: ImportedPhotoInfo;
+  /** Double exposure: an unfiltered, display-sized copy of the held first shot, shown as a guide. */
+  exposure?: Output;
 }>;
 export interface CapturePorts {
   capture(snapshot: Snapshot): Promise<Draft>;
@@ -36,7 +38,10 @@ export interface CapturePorts {
   renderOriginal(draft: Draft, snapshot: Snapshot): Promise<Output>;
   save(output: Output): Promise<void>;
   remove(uri: string): Promise<void>;
+  // Double exposure: blend two raw camera sources into one new source file owned by the second snapshot.
+  combine?(first: Draft, second: Draft, snapshot: Snapshot): Promise<Draft>;
 }
+type HeldExposure = Readonly<{ draft: Draft; ghost: Output }>;
 // Owns source, export, optional comparison and one in-flight operation; no native objects in state.
 export class CaptureController {
   state: CaptureState = { phase: 'idle' };
@@ -48,18 +53,26 @@ export class CaptureController {
   private output?: Output;
   private original?: Output;
   private revision = 0;
+  private held?: HeldExposure;
   constructor(private ports: CapturePorts, private notify: (state: CaptureState) => void,
     private recovery?: RecoveryPort, restored?: RestoredCapture) {
     this.draft = restored?.draft; this.snapshot = restored?.snapshot; this.output = restored?.output;
     this.state = restoredState(restored);
   }
   private emit(state: CaptureState) {
-    this.state = this.draft?.imported ? { ...state, imported: this.draft.imported } : state;
+    const held = this.held ? { ...state, exposure: this.held.ghost } : state;
+    this.state = this.draft?.imported ? { ...held, imported: this.draft.imported } : held;
     if (!this.closed) this.notify(this.state);
   }
   interrupt() { this.epoch++; } // Native operations finish and release before their results are dropped.
   close() { this.closed = true; this.interrupt(); if (!this.busy) void this.clearFiles(); }
+  private async clearHeld() {
+    const held = this.held;
+    this.held = undefined;
+    if (held) await Promise.all([this.ports.remove(held.draft.sourceUri), this.ports.remove(held.ghost.uri)]);
+  }
   private async clearFiles() {
+    await this.clearHeld();
     const uris = [this.draft?.sourceUri, this.output?.uri, this.original?.uri];
     this.draft = undefined; this.output = undefined; this.snapshot = undefined;
     this.original = undefined;
@@ -84,20 +97,70 @@ export class CaptureController {
     // close() still cleans working copies in finally; the independent checkpoint survives.
     return output;
   }
+  private cameraSnapshot(settings: CameraSettings, position: 'front' | 'back', grainSeed: number,
+    flashMode: PhotoFlashMode, sourceExposure?: ExposureReading): Snapshot {
+    assertGrainSeed(grainSeed);
+    assertFlashMode(flashMode);
+    const now = new Date();
+    return Object.freeze({ id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+      capturedAt: now.toISOString(), stampDate: localStampDate(now), position, grainSeed, flashMode,
+      sourceExposure: sourceExposure ? copyExposure(sourceExposure) : undefined, settings: copyCameraSettings(settings) });
+  }
+  /**
+   * First half of a double exposure: keep the raw shot and a display guide, stay on the camera.
+   * Nothing is filtered or saved yet; the next capture() blends onto it.
+   */
+  async captureFirstExposure(settings: CameraSettings, position: 'front' | 'back', grainSeed = createGrainSeed(), flashMode: PhotoFlashMode = 'off', sourceExposure?: ExposureReading): Promise<void> {
+    if (this.busy || this.closed || this.draft || this.held || !this.ports.combine) return;
+    this.busy = true;
+    const epoch = this.epoch;
+    let draft: Draft | undefined;
+    try {
+      const snapshot = this.cameraSnapshot(settings, position, grainSeed, flashMode, sourceExposure);
+      this.emit({ phase: 'capturing' });
+      draft = await this.ports.capture(snapshot);
+      if (epoch !== this.epoch) { await this.ports.remove(draft.sourceUri); this.emit({ phase: 'cancelled' }); return; }
+      const ghost = await this.ports.renderOriginal(draft, snapshot);
+      if (epoch !== this.epoch) {
+        await Promise.all([this.ports.remove(draft.sourceUri), this.ports.remove(ghost.uri)]);
+        this.emit({ phase: 'cancelled' }); return;
+      }
+      this.held = { draft, ghost };
+      this.emit({ phase: 'idle' });
+    } catch {
+      if (draft) await this.ports.remove(draft.sourceUri);
+      this.emit({ phase: 'idle', message: '첫 번째 컷을 담지 못했어요. 다시 찍어 주세요.' });
+    } finally { this.busy = false; if (this.closed) await this.clearFiles(); }
+  }
+  /** Drop the held first shot and its guide; the camera stays ready for a new first shot. */
+  async releaseExposure(): Promise<void> {
+    if (this.busy || this.closed || !this.held) return;
+    this.busy = true;
+    try { await this.clearHeld(); this.emit({ phase: 'idle' }); }
+    finally { this.busy = false; }
+  }
   async capture(settings: CameraSettings, position: 'front' | 'back', grainSeed = createGrainSeed(), flashMode: PhotoFlashMode = 'off', sourceExposure?: ExposureReading): Promise<void> {
     if (this.busy || this.closed || this.draft) return;
     this.busy = true;
     const epoch = this.epoch;
     try {
-      assertGrainSeed(grainSeed);
-      assertFlashMode(flashMode);
-      const now = new Date();
-      this.snapshot = Object.freeze({ id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
-        capturedAt: now.toISOString(), stampDate: localStampDate(now), position, grainSeed, flashMode,
-        sourceExposure: sourceExposure ? copyExposure(sourceExposure) : undefined, settings: copyCameraSettings(settings) });
+      this.snapshot = this.cameraSnapshot(settings, position, grainSeed, flashMode, sourceExposure);
       this.emit({ phase: 'capturing' });
       this.draft = await this.ports.capture(this.snapshot);
       if (epoch !== this.epoch) { await this.clearFiles(); this.emit({ phase: 'cancelled' }); return; }
+      if (this.held) {
+        // The blend becomes the only source: filtering, editing, comparison and recovery all start from it.
+        const second = this.draft;
+        try { this.draft = await this.ports.combine!(this.held.draft, second, this.snapshot); }
+        catch {
+          await this.clearFiles();
+          this.emit({ phase: 'failed', message: '두 컷을 겹치지 못했어요. 두 사진 모두 지웠어요. 다시 찍어 주세요.' });
+          return;
+        }
+        await this.ports.remove(second.sourceUri);
+        await this.clearHeld();
+        if (epoch !== this.epoch) { await this.clearFiles(); this.emit({ phase: 'cancelled' }); return; }
+      }
       this.emit({ phase: 'rendering' });
       this.output = await this.renderAccepted(this.draft, this.snapshot, epoch);
       if (!this.output) { await this.clearFiles(); this.emit({ phase: 'cancelled' }); return; }

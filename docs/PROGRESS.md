@@ -1,6 +1,15 @@
 # 개발 진행 기록
 
-## 현재 상태 — 2026-12-15 HSL·스플릿 톤
+## 현재 상태 — 2026-12-15 2축 톤 패드
+
+- 요청: 사용자가 경쟁 앱 비교 후보 중 2축 톤 패드를 요청했다(iPhone 사진 스타일 대응). develop `83250e3`에서 `feature/tone-pad`로 진행했다. 새 패키지·권한·네이티브 변경·렌더링·저장 형식·버전 변경 없음.
+- 동작: 필터 조절 시트의 효과 탭 '톤 패드'(강도 다음). 끌면 위아래로 밝기, 좌우로 온도가 함께 바뀐다(기존 두 값 그대로). 5 단위, 가운데 ±8에서 0으로 붙으며 진동 1회, '가운데로' 버튼, 끄는 동안 시트·결과 화면 스크롤 정지. 낭독기 조절(밝기 ±10)과 동작 '따뜻하게·차갑게·가운데로'.
+- 변경 파일: src/domain/filters/tonePad.ts(신규), src/screens/TonePad.tsx(신규), CameraSheet.tsx(`ScrollLockProvider`, `useScrollLock`), CameraResultScreen.tsx(재편집 영역 스크롤 잠금), FilterControls.tsx(탭 추가, `onGrade`→`onAdjust`로 밝기·온도도 함께 받음), M0CameraScreen.tsx, ResultFilterEditor.tsx, CameraIcon.tsx(`pad` 글리프), tests/unit/tonePad.test.ts(신규), 문서 4개.
+- 실제 명령과 결과: `npm run typecheck` 오류 12개(기존과 동일). `npm test -- --runInBand` 602개 중 36개 실패, 실패 목록이 직전 실행과 완전히 같다(새 테스트 4개 통과). `render-filter-review.mjs --texture brightness=±1,warmth=±1`로 네 모서리를 렌더해 확인(오른쪽 위 밝기 +100에서 하늘이 거의 하얗게 되는 것은 기존 밝기 범위 그대로). 결과는 `artifacts/local/pad-review/`(git 제외).
+- 미확인(NOT_RUN): 기기에서 끄는 감각·미리보기 추종·프레임률, 스크롤 잠금이 iOS/Android 네이티브 스크롤과 실제로 충돌하지 않는지, 진동, 낭독, lint, 빌드.
+- 다음 후보(자동 시작 안 함): 여러 장 일괄 적용.
+
+## 이전 기록 — 2026-12-15 HSL·스플릿 톤
 
 - 요청: 사용자가 경쟁 앱 비교 후보 중 HSL과 스플릿 톤을 요청했다(VSCO 대응). develop `e37a357`에서 `feature/hsl-split-tone`으로 진행했다. 새 패키지·권한·네이티브 변경·DB 스키마·renderer/spatial 버전 변경 없음.
 - 동작: 필터 조절 시트의 효과 탭에 'HSL'(6색 점 × 색조·채도·밝기, -100~100, 'HSL 모두 초기화')과 '스플릿 톤'(그림자·하이라이트 각각 '색 없음'+8색 견본과 0~100 농도, 첫 선택 30, 균형 -100~100)을 추가했다. 촬영 화면과 결과 재편집 모두 같은 패널을 쓰며 내 색감·설정 기억·복구에 함께 저장된다. 결과 칩은 'HSL', '스플릿 톤'.

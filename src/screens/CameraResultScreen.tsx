@@ -10,6 +10,7 @@ import { CameraIcon } from './CameraIcon';
 import { useReduceMotion } from './useReduceMotion';
 import { ResultPhotoComparison } from './ResultPhotoComparison';
 import { ResultFilterEditor } from './ResultFilterEditor';
+import { ScrollLockProvider } from './CameraSheet';
 import { useCameraTheme, createThemedStyles } from './ThemeProvider';
 
 export function CameraResultScreen({ state, output, settings, foreground, returning, returnError, onSave, onShare, onReturn, onSettings, onPrepareOriginal, onEdit, onResolveSave }: {
@@ -23,6 +24,7 @@ export function CameraResultScreen({ state, output, settings, foreground, return
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [editorOpen, setEditorOpen] = useState(false);
+  const [scrollLocked, setScrollLocked] = useState(false);
   const scroll = useRef<ScrollView>(null);
   const editorRevealed = useRef(false);
   const closeEditor = () => {
@@ -77,7 +79,7 @@ export function CameraResultScreen({ state, output, settings, foreground, return
           disabled={locked || editorOpen} onPress={onShare} />
       </View>
       <ScrollView ref={scroll} style={styles.scroll} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag" contentContainerStyle={styles.content}>
+        keyboardDismissMode="on-drag" scrollEnabled={!scrollLocked} contentContainerStyle={styles.content}>
         <View style={styles.filterRow}>
           <View style={[styles.dot, { backgroundColor: accent }]} />
           <Text numberOfLines={1} style={styles.filterName}>{filter?.name}</Text>
@@ -95,8 +97,8 @@ export function CameraResultScreen({ state, output, settings, foreground, return
           if (editorRevealed.current) return;
           editorRevealed.current = true;
           scroll.current?.scrollTo({ y: event.nativeEvent.layout.y, animated: false });
-        }}><ResultFilterEditor settings={settings} disabled={locked} applying={!!state.editing}
-          error={state.editError} imported={!!state.imported} onApply={onEdit} onClose={closeEditor} /></View>
+        }}><ScrollLockProvider value={setScrollLocked}><ResultFilterEditor settings={settings} disabled={locked} applying={!!state.editing}
+          error={state.editError} imported={!!state.imported} onApply={onEdit} onClose={closeEditor} /></ScrollLockProvider></View>
           : !saved && !uncertain ? <CameraAction icon="sliders" label="색감 편집" disabled={locked}
             onPress={() => { editorRevealed.current = false; setEditorOpen(true); }} /> : null}
         <View style={styles.fileInfo}>

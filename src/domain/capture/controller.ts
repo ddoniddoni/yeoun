@@ -45,6 +45,7 @@ export interface CapturePorts {
   combine?(first: Draft, second: Draft, snapshot: Snapshot): Promise<Draft>;
 }
 type HeldExposure = Readonly<{ draft: Draft; ghost: Output }>;
+const BLEND_FAILED = '두 컷을 겹치지 못했어요. 두 사진 모두 지웠어요. 다시 찍어 주세요.';
 // Owns source, export, optional comparison and one in-flight operation; no native objects in state.
 export class CaptureController {
   state: CaptureState = { phase: 'idle' };
@@ -136,6 +137,54 @@ export class CaptureController {
       this.emit({ phase: 'idle', message: '첫 번째 컷을 담지 못했어요. 다시 찍어 주세요.' });
     } finally { this.busy = false; if (this.closed) await this.clearFiles(); }
   }
+  /**
+   * Replace the fresh capture with its blend onto the held first shot. The blend becomes the only
+   * source: filtering, editing, comparison and recovery all start from it. False after cleanup on failure.
+   */
+  private async blendHeld(): Promise<boolean> {
+    if (!this.held || !this.draft || !this.snapshot || !this.ports.combine) return true;
+    const second = this.draft;
+    try { this.draft = await this.ports.combine(this.held.draft, second, this.snapshot); }
+    catch { await this.clearFiles(); return false; }
+    await this.ports.remove(second.sourceUri);
+    await this.clearHeld();
+    return true;
+  }
+  /**
+   * Film roll: filter the shot like any other, hand the file to `keep`, then drop every working
+   * file. No result screen, recovery journal or gallery save; the roll owns the kept copy.
+   * True only after `keep` succeeded.
+   */
+  async captureToRoll(settings: CameraSettings, position: 'front' | 'back', grainSeed: number, flashMode: PhotoFlashMode,
+    sourceExposure: ExposureReading | undefined, aspect: CaptureAspect, keep: (output: Output, snapshot: Snapshot) => Promise<void>): Promise<boolean> {
+    if (this.busy || this.closed || this.draft) return false;
+    this.busy = true;
+    const epoch = this.epoch;
+    let output: Output | undefined;
+    let next: CaptureState = { phase: 'cancelled' };
+    try {
+      this.snapshot = this.cameraSnapshot(settings, position, grainSeed, flashMode, sourceExposure, aspect);
+      this.emit({ phase: 'capturing' });
+      this.draft = await this.ports.capture(this.snapshot);
+      if (epoch !== this.epoch) return false;
+      if (this.held && !await this.blendHeld()) { next = { phase: 'idle', message: BLEND_FAILED }; return false; }
+      if (epoch !== this.epoch) return false;
+      this.emit({ phase: 'rendering' });
+      output = await this.ports.render(this.draft, this.snapshot);
+      if (epoch !== this.epoch) return false;
+      await keep(output, this.snapshot);
+      next = { phase: 'idle' };
+      return true;
+    } catch {
+      next = { phase: 'idle', message: '필름에 담지 못했어요. 이 컷은 세지 않았어요. 다시 찍어 주세요.' };
+      return false;
+    } finally {
+      if (output) await this.ports.remove(output.uri);
+      await this.clearFiles();
+      this.busy = false;
+      this.emit(next);
+    }
+  }
   /** Drop the held first shot and its guide; the camera stays ready for a new first shot. */
   async releaseExposure(): Promise<void> {
     if (this.busy || this.closed || !this.held) return;
@@ -154,16 +203,7 @@ export class CaptureController {
       this.draft = await this.ports.capture(this.snapshot);
       if (epoch !== this.epoch) { await this.clearFiles(); this.emit({ phase: 'cancelled' }); return; }
       if (this.held) {
-        // The blend becomes the only source: filtering, editing, comparison and recovery all start from it.
-        const second = this.draft;
-        try { this.draft = await this.ports.combine!(this.held.draft, second, this.snapshot); }
-        catch {
-          await this.clearFiles();
-          this.emit({ phase: 'failed', message: '두 컷을 겹치지 못했어요. 두 사진 모두 지웠어요. 다시 찍어 주세요.' });
-          return;
-        }
-        await this.ports.remove(second.sourceUri);
-        await this.clearHeld();
+        if (!await this.blendHeld()) { this.emit({ phase: 'failed', message: BLEND_FAILED }); return; }
         if (epoch !== this.epoch) { await this.clearFiles(); this.emit({ phase: 'cancelled' }); return; }
       }
       this.emit({ phase: 'rendering' });

@@ -450,3 +450,48 @@ test('a square shot records its aspect; 3:4 shots and double-exposure guides do 
   await controller.capture(cameraSettings('retro-film'), 'back', 3);
   expect(ports.capture.mock.calls[1]![0]).not.toHaveProperty('aspect');
 });
+
+describe('film roll capture', () => {
+  test('the filtered shot goes to the roll, every working file is removed and no result opens', async () => {
+    const { controller, ports, states } = setup();
+    const keep = jest.fn<Promise<void>, [Output, Snapshot]>().mockResolvedValue(undefined);
+    expect(await controller.captureToRoll(cameraSettings('retro-film'), 'back', 4, 'off', undefined, '1:1', keep)).toBe(true);
+    const snapshot = ports.capture.mock.calls[0]![0];
+    expect(snapshot).toMatchObject({ grainSeed: 4, aspect: '1:1' });
+    expect(keep).toHaveBeenCalledWith(output, snapshot);
+    expect(states.map(state => state.phase)).toEqual(['capturing', 'rendering', 'idle']);
+    expect(controller.state).toEqual({ phase: 'idle' });
+    expect(ports.remove.mock.calls.map(([uri]) => uri).sort()).toEqual([draft.sourceUri, output.uri].sort());
+    expect(ports.save).not.toHaveBeenCalled();
+    // The camera is free for the next frame straight away.
+    expect(await controller.captureToRoll(cameraSettings('retro-film'), 'back', 5, 'off', undefined, '3:4', keep)).toBe(true);
+  });
+
+  test('a failed keep reports on the camera and leaves nothing behind', async () => {
+    const { controller, ports } = setup();
+    const keep = jest.fn<Promise<void>, [Output, Snapshot]>().mockRejectedValue(new Error('ROLL_FULL'));
+    expect(await controller.captureToRoll(cameraSettings('retro-film'), 'back', 4, 'off', undefined, '3:4', keep)).toBe(false);
+    expect(controller.state).toMatchObject({ phase: 'idle', message: expect.stringContaining('세지 않았어요') });
+    expect(ports.remove.mock.calls.map(([uri]) => uri).sort()).toEqual([draft.sourceUri, output.uri].sort());
+  });
+
+  test('backgrounding mid-render drops the shot; a double exposure blends before going on the roll', async () => {
+    const interrupted = setup();
+    const render = deferred<Output>(); interrupted.ports.render.mockReturnValueOnce(render.promise);
+    const keep = jest.fn<Promise<void>, [Output, Snapshot]>().mockResolvedValue(undefined);
+    const pending = interrupted.controller.captureToRoll(cameraSettings('retro-film'), 'back', 4, 'off', undefined, '3:4', keep);
+    await Promise.resolve(); await Promise.resolve();
+    interrupted.controller.interrupt(); render.resolve(output);
+    expect(await pending).toBe(false);
+    expect(keep).not.toHaveBeenCalled();
+    expect(interrupted.controller.state).toEqual({ phase: 'cancelled' });
+
+    const blended: Draft = { ...draft, sourceUri: 'file:///b/double-exposure.jpg' };
+    const double = setup();
+    double.ports.combine = jest.fn<Promise<Draft>, [Draft, Draft, Snapshot]>().mockResolvedValue(blended);
+    await double.controller.captureFirstExposure(cameraSettings('retro-film'), 'back');
+    expect(await double.controller.captureToRoll(cameraSettings('retro-film'), 'back', 4, 'off', undefined, '3:4', keep)).toBe(true);
+    expect(double.ports.render.mock.calls[0]![0]).toBe(blended);
+    expect(double.controller.state.exposure).toBeUndefined();
+  });
+});

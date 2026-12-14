@@ -28,6 +28,9 @@ class YeounPhotoImportModule : Module() {
       recovery().restore(name, bytes, sha256, uri)
     }
     AsyncFunction("pruneRecoveryFilesAsync") { keep: List<String> -> recovery().prune(keep) }
+    AsyncFunction("rollDirectoryAsync") { rolls().directory().path }
+    AsyncFunction("keepRollFileAsync") { uri: String, name: String -> rolls().keep(uri, name) }
+    AsyncFunction("pruneRollFilesAsync") { keep: List<String> -> rolls().prune(keep) }
     // AsyncFunction's module queue owns bitmaps; nothing crosses the bridge but file metadata.
     AsyncFunction("prepareAsync") { sourceUri: String, destinationUri: String ->
       prepare(sourceUri, destinationUri)
@@ -35,6 +38,7 @@ class YeounPhotoImportModule : Module() {
   }
 
   private fun recovery() = RecoveryFiles(requireNotNull(appContext.reactContext))
+  private fun rolls() = RollFiles(requireNotNull(appContext.reactContext))
 
   private fun boundedSize(width: Int, height: Int): Pair<Int, Int> {
     require(width > 0 && height > 0 && width <= 100_000 && height <= 100_000 &&

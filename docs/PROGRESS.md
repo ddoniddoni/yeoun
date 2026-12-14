@@ -1,6 +1,16 @@
 # 개발 진행 기록
 
-## 현재 상태 — 2026-12-15 정사각 촬영 비율
+## 현재 상태 — 2026-12-15 필름 롤과 현상 연출
+
+- 요청: 사용자가 필름 롤과 현상 연출을 요청했다(구닥·NOMO 대응). develop `0cdc224`에서 `feature/film-roll`로 진행했다. 새 npm 패키지·권한 없음. **로컬 네이티브 모듈 변경이 있어 iOS/Android 재빌드가 필요하다.**
+- 동작: 미리보기 우하단 '필름'(이번 실행만 유지)을 켜면 셔터가 결과 화면 대신 24장 롤에 사진을 쌓는다(남은 장수 표시, 컷마다 새 grain seed). 24장째나 '현상 맡기기'로 1시간(개발 빌드 1분) 현상. 필터 아래 카드가 촬영/현상 중/현상 완료를 보여 주고, 필름 보관함 시트에서 처음 연 현상된 롤은 사진이 어두운 현상액 빛에서 차례로 떠오르는 연출(2.6초, 140ms 간격, 동작 줄이기 시 생략)을 한 번 보여 준다. 크게 보기, 한 장/모두 사진 앱에 저장, 롤 지우기.
+- 저장소: 롤 사진은 iOS Application Support/yeoun-rolls(백업 제외), Android noBackupFilesDir/yeoun-rolls에 native 검증 복사, 기록은 같은 폴더의 `rolls.db`. 일반 촬영의 편집 복구·작업 cache와 분리된다.
+- 변경 파일: modules/yeoun-photo-import/ios/RollFiles.swift(신규), RecoveryFiles.swift, YeounPhotoImportModule.swift, android/…/RollFiles.kt(신규), RecoveryFiles.kt, YeounPhotoImportModule.kt, src/domain/roll/filmRoll.ts(신규), src/platform/storage/filmRolls.ts(신규), src/domain/capture/controller.ts(`captureToRoll`, 이중 노출 합성 공유), src/screens/FilmRoll.tsx(신규), M0CameraScreen.tsx(도구 버튼 여백 축소 포함), 테스트 2개(filmRoll 신규, controller), 문서 5개.
+- 실제 명령과 결과: `npm run typecheck` 오류 12개(기존과 동일). `npm test -- --runInBand` 593개 중 36개 실패, 실패 목록이 직전 실행과 완전히 같다(새 테스트 9개 통과). Swift/Kotlin 컴파일, 네이티브 빌드, 기기 실행, lint는 NOT_RUN.
+- 미확인: native 함수 동작과 컴파일, 현상 연출의 실제 모습과 프레임, 연속 촬영 속도, 저장 공간 사용, 작은 화면에서 도구 버튼 5개 배치.
+- 다음 후보(자동 시작 안 함): HSL·스플릿 톤, 2축 톤 패드, 여러 장 일괄 적용.
+
+## 이전 기록 — 2026-12-15 정사각 촬영 비율
 
 - 요청: 사용자가 정사각 촬영 비율을 요청했다(Dazz·1998 Cam 대응, D2에서 미룬 화면 비율 중 정사각). develop `8c561e3`에서 `feature/square-aspect`로 진행했다. 새 패키지·권한·카메라 세션·renderer 버전 변경은 없다.
 - 동작: 미리보기 우하단 비율 버튼('3:4' ↔ '1:1', 이번 실행만 유지). 정사각이면 뷰파인더 위아래를 photoMatte 띠로 가리고, 격자·모서리를 정사각형 안에 그린다. 저장 사진·원본 비교·효과 좌표(미리보기와 저장 모두)가 '3:4 crop의 가운데 정사각형'이라는 같은 정의를 쓴다.

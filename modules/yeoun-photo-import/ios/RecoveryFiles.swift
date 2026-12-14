@@ -26,7 +26,8 @@ enum RecoveryFiles {
     guard url.deletingLastPathComponent().path == root.path else { throw fail() }
     return url
   }
-  private static func working(_ uri: String) throws -> URL {
+  // Shared with RollFiles: only the app's own working JPEGs can be kept.
+  static func working(_ uri: String) throws -> URL {
     let root = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
       .appendingPathComponent("yeoun-m0").resolvingSymlinksInPath().path + "/"
     guard let url = URL(string: uri), url.isFileURL else { throw fail() }
@@ -48,7 +49,7 @@ enum RecoveryFiles {
     guard size > 0 else { throw fail() }
     return (size, hash.finalize().map { String(format: "%02x", $0) }.joined())
   }
-  private static func copy(_ source: URL, _ target: URL) throws -> (Int, String) {
+  static func copy(_ source: URL, _ target: URL) throws -> (Int, String) {
     let manager = FileManager.default
     guard !manager.fileExists(atPath: target.path) else { throw fail() }
     let expected = try digest(source)

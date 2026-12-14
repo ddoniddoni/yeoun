@@ -13,6 +13,9 @@ public class YeounPhotoImportModule: Module {
       try RecoveryFiles.restore(name, bytes, sha256, uri)
     }
     AsyncFunction("pruneRecoveryFilesAsync") { (keep: [String]) in try RecoveryFiles.prune(keep) }
+    AsyncFunction("rollDirectoryAsync") { () -> String in try RollFiles.directory().absoluteString }
+    AsyncFunction("keepRollFileAsync") { (uri: String, name: String) in try RollFiles.keep(uri, name) }
+    AsyncFunction("pruneRollFilesAsync") { (keep: [String]) in try RollFiles.prune(keep) }
     // Expo's module queue owns all decode/encode resources, never the UI/worklet runtime.
     AsyncFunction("prepareAsync") { (sourceUri: String, destinationUri: String) -> [String: Any] in
       try autoreleasepool { try self.prepare(sourceUri, destinationUri) }

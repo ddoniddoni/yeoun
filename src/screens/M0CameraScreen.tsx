@@ -22,7 +22,7 @@ import { BatchApplyPanel, batchSummary } from './BatchApply';
 import { CameraPauseGate } from '../platform/camera/pauseGate';
 import { exportOriginalComparison, exportPhoto } from '../rendering/adapters/exportPhoto';
 import { combineExposures } from '../rendering/adapters/doubleExposure';
-import { aspectLabel, isPairAspect, nextAspect, squareMaskHeight, type CaptureAspect } from '../domain/capture/aspect';
+import { aspectLabel, nextAspect, shotCount, squareMaskHeight, squareViewfinder, type CaptureAspect } from '../domain/capture/aspect';
 import { ROLL_EXPOSURES, rollStage } from '../domain/roll/filmRoll';
 import { createFilmRollStore, rollPhotoDirectory } from '../platform/storage/filmRolls';
 import { FilmRollCard, FilmRollPanel, confirmDevelop } from './FilmRoll';
@@ -47,6 +47,8 @@ import { usePreviewComparison } from './usePreviewComparison';
 import { useCameraTheme, createThemedStyles } from './ThemeProvider';
 const PHOTO_SIZE = { width: 4032, height: 3024 };
 const TIMER_STEPS = [0, 3, 10] as const;
+// A strip waits this long before each frame when the self-timer is off, like a photo booth.
+const STRIP_DELAY = 3;
 type TimerSeconds = typeof TIMER_STEPS[number];
 const LABELS: Record<CaptureState['phase'], string> = {
   idle: '오늘의 빛을, 오래 남을 색으로.', capturing: '순간을 담고 있어요', rendering: '사진에 색감을 입히고 있어요',
@@ -106,9 +108,16 @@ export function M0CameraScreen({ restored }: { restored?: RestoredCapture }) {
   const held = !!state.exposure;
   // Capture aspect: session-only. Square masks the 3:4 viewfinder to its centred square.
   const [aspect, setAspect] = useState<CaptureAspect>('3:4');
-  const square = aspect === '1:1';
-  // Half frame: two shots in a row, joined side by side. The first is held like a double exposure's.
-  const half = isPairAspect(aspect);
+  // Square shots and each frame of a strip use the centred square.
+  const square = squareViewfinder(aspect);
+  // Half frame and strip: shots in a row joined into one photo; all but the last are held like a
+  // double exposure's first shot. A strip runs as a photo booth: one press, a countdown before each frame.
+  const shots = shotCount(aspect);
+  const half = aspect === 'half';
+  const strip = aspect === 'strip';
+  const heldCount = state.heldShots?.length ?? 0;
+  const stripRun = useRef(false);
+  const stripDelay: number = timer || STRIP_DELAY;
   const squareMask = squareMaskHeight(previewWidth);
   // Film roll: the mode is session-only; rolls persist in their own store across launches.
   const [rollMode, setRollMode] = useState(false);
@@ -264,21 +273,36 @@ export function M0CameraScreen({ restored }: { restored?: RestoredCapture }) {
     const exposure = preview.current?.captureExposure();
     if (shutterDisabled || !exposure) return false;
     haptic('shutter');
-    const firstExposure = (doubleMode || half) && !controller.state.exposure;
+    const heldBefore = controller.state.heldShots?.length ?? 0;
+    const holding = doubleMode ? heldBefore === 0 : heldBefore < shots - 1;
     setRollNotice(undefined);
     const keep = async (output: Parameters<typeof rolls.addShot>[0], snapshot: Parameters<typeof rolls.addShot>[1]) => {
       const result = await rolls.addShot(output, snapshot);
       const message = result.sent ? `${ROLL_EXPOSURES}장을 다 찍었어요. 현상을 맡겼어요.` : `필름에 담았어요 · ${result.remaining}장 남음`;
       setRollNotice(message); AccessibilityInfo.announceForAccessibility(message);
     };
-    const task: Promise<unknown> = firstExposure ? controller.captureFirstExposure(settings, position, grainSeed, flashMode, exposure)
+    // The last frame of a strip ends the run whatever happens to it.
+    if (!holding) stripRun.current = false;
+    const task: Promise<unknown> = holding ? controller.holdShot(settings, position, grainSeed, flashMode, exposure, doubleMode ? 2 : shots)
       // Each frame on the roll gets its own grain, light leak and dust, as on real film.
       : rollMode ? controller.captureToRoll(settings, position, grainSeed, flashMode, exposure, aspect, keep)
         .then(kept => { if (kept) setGrainSeed(createGrainSeed()); })
       : controller.capture(settings, position, grainSeed, flashMode, exposure, aspect);
     void task.then(() => {
       if (controller.state.phase === 'cancelled') setGrainSeed(createGrainSeed());
-      if (firstExposure && controller.state.exposure) AccessibilityInfo.announceForAccessibility(half
+      if (!holding) return;
+      const kept = (controller.state.heldShots?.length ?? 0) > heldBefore;
+      if (strip) {
+        // A frame that was not kept stops the booth; the shots so far stay for the next press.
+        if (!kept) { stripRun.current = false; return; }
+        const next = heldBefore + 2;
+        AccessibilityInfo.announceForAccessibility(stripRun.current
+          ? `${heldBefore + 1}번째 컷을 담았어요. ${stripDelay}초 뒤에 ${next}번째 컷을 찍어요.`
+          : `${heldBefore + 1}번째 컷을 담았어요. 셔터를 누르면 ${next}번째 컷을 찍어요.`);
+        if (stripRun.current) setCountdown(stripDelay);
+        return;
+      }
+      if (kept) AccessibilityInfo.announceForAccessibility(half
         ? '첫 번째 컷을 담았어요. 옆에 붙일 두 번째 컷을 찍어 주세요.' : '첫 번째 컷을 담았어요. 겹쳐 찍을 두 번째 컷을 찍어 주세요.');
     });
     return true;
@@ -290,12 +314,13 @@ export function M0CameraScreen({ restored }: { restored?: RestoredCapture }) {
   shutter.current = fire;
   useEffect(() => {
     if (countdown === undefined) return undefined;
-    if (countdownBlocked) { setCountdown(undefined); return undefined; }
+    if (countdownBlocked) { setCountdown(undefined); stripRun.current = false; return undefined; }
     const id = setTimeout(() => {
       if (countdown > 1) { haptic('select'); setCountdown(countdown - 1); return; }
       setCountdown(undefined);
       // No photo was taken, so say so instead of ending silently.
       if (!shutter.current()) {
+        stripRun.current = false;
         setTimerNote('타이머 촬영을 시작하지 못했어요. 다시 눌러 주세요.');
         AccessibilityInfo.announceForAccessibility('타이머 촬영을 시작하지 못했어요.');
       }
@@ -306,7 +331,16 @@ export function M0CameraScreen({ restored }: { restored?: RestoredCapture }) {
     setTimerNote(undefined);
     if (countdown !== undefined) {
       setCountdown(undefined);
-      AccessibilityInfo.announceForAccessibility('타이머를 취소했어요.');
+      const stopped = stripRun.current;
+      stripRun.current = false;
+      AccessibilityInfo.announceForAccessibility(stopped ? '네컷 촬영을 멈췄어요. 찍은 컷은 그대로예요. 셔터를 누르면 이어서 찍어요.' : '타이머를 취소했어요.');
+      return;
+    }
+    if (strip && !doubleMode) {
+      if (shutterDisabled) return;
+      stripRun.current = true;
+      haptic('select'); setCountdown(stripDelay);
+      AccessibilityInfo.announceForAccessibility(`네컷을 찍어요. ${stripDelay}초마다 ${shots - heldCount}컷을 이어서 찍어요. 셔터를 다시 누르면 멈춰요.`);
       return;
     }
     if (timer === 0) { fire(); return; }
@@ -383,8 +417,11 @@ export function M0CameraScreen({ restored }: { restored?: RestoredCapture }) {
               {/* A composition guide only: the saved photo blends both raw shots, then applies the look. */}
               {state.exposure ? <View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants"
                 style={StyleSheet.absoluteFill}>
-                {/* Half frame shows the first frame small, where it will sit; a double exposure overlays it. */}
-                <Image source={{ uri: state.exposure.uri }} resizeMode="cover" style={half ? styles.halfThumb : styles.ghost} />
+                {/* Half frame shows the first frame small, where it will sit; a strip shows its frames in a row;
+                    a double exposure overlays the first shot. */}
+                {strip ? <View style={styles.stripThumbs}>
+                  {(state.heldShots ?? []).map(shot => <Image key={shot.uri} source={{ uri: shot.uri }} resizeMode="cover" style={styles.stripThumb} />)}
+                </View> : <Image source={{ uri: state.exposure.uri }} resizeMode="cover" style={half ? styles.halfThumb : styles.ghost} />}
               </View> : null}
               {square ? <>
                 <View pointerEvents="none" style={[styles.squareMask, { top: 0, height: squareMask }]} />
@@ -406,7 +443,7 @@ export function M0CameraScreen({ restored }: { restored?: RestoredCapture }) {
               <CaptureFlash active={state.phase === 'capturing'} />
               <Countdown seconds={countdown} />
               <View pointerEvents="none" style={styles.frameLabel}>
-                <Text style={styles.badge}>{comparison.active ? filterReady ? '원본 비교' : '원본 전환 중' : half ? `하프 ${held ? '2/2' : '1/2'}` : aspect}</Text>
+                <Text style={styles.badge}>{comparison.active ? filterReady ? '원본 비교' : '원본 전환 중' : half ? `하프 ${held ? '2/2' : '1/2'}` : strip ? `네컷 ${Math.min(heldCount + 1, shots)}/${shots}` : aspect}</Text>
                 {exposureLabel ? <Text style={styles.badge}>{exposureLabel}</Text> : null}
               </View>
               <View pointerEvents="box-none" style={styles.filterNotice}>
@@ -443,8 +480,8 @@ export function M0CameraScreen({ restored }: { restored?: RestoredCapture }) {
                       (settingsDisabled || countdown !== undefined) && styles.disabled]}>
                     <Text style={[styles.frameToolText, rollMode && { color: theme.accent }]}>{rollMode ? `필름 ${rollLeft}` : '필름'}</Text>
                   </Pressable>
-                  <Pressable accessibilityRole="button" accessibilityLabel={`화면 비율 ${square ? '정사각형' : half ? '하프, 두 컷을 한 장에' : '3:4'}`}
-                    accessibilityHint="3:4, 정사각형, 하프를 차례로 바꿔요. 저장 사진도 같은 모양이 돼요."
+                  <Pressable accessibilityRole="button" accessibilityLabel={`화면 비율 ${aspect === '1:1' ? '정사각형' : half ? '하프, 두 컷을 한 장에' : strip ? '네컷, 네 컷을 세로 한 장에' : '3:4'}`}
+                    accessibilityHint="3:4, 정사각형, 하프, 네컷을 차례로 바꿔요. 저장 사진도 같은 모양이 돼요."
                     accessibilityState={{ disabled: settingsDisabled || countdown !== undefined }}
                     disabled={settingsDisabled || countdown !== undefined}
                     onPress={() => {
@@ -452,10 +489,11 @@ export function M0CameraScreen({ restored }: { restored?: RestoredCapture }) {
                       const next = nextAspect(aspect);
                       // A held first frame belongs to the format it was taken for.
                       if (held) void controller.releaseExposure();
-                      if (isPairAspect(next)) setDoubleMode(false);
+                      if (shotCount(next) > 1) setDoubleMode(false);
                       setAspect(next);
                       AccessibilityInfo.announceForAccessibility(next === '1:1' ? '정사각형으로 찍어요.'
-                        : isPairAspect(next) ? '하프로 찍어요. 두 컷이 나란히 한 장이 돼요.' : '3:4로 찍어요.');
+                        : next === 'half' ? '하프로 찍어요. 두 컷이 나란히 한 장이 돼요.'
+                        : next === 'strip' ? '네컷으로 찍어요. 셔터를 한 번 누르면 네 컷을 이어서 찍어 세로 한 장에 담아요.' : '3:4로 찍어요.');
                     }}
                     style={({ pressed }) => [styles.frameTool, pressed && styles.pressed,
                       (settingsDisabled || countdown !== undefined) && styles.disabled]}>
@@ -469,7 +507,7 @@ export function M0CameraScreen({ restored }: { restored?: RestoredCapture }) {
                     onPress={() => {
                       haptic('select');
                       if (held && doubleMode) { void controller.releaseExposure(); AccessibilityInfo.announceForAccessibility('첫 번째 컷을 지웠어요.'); return; }
-                      if (!doubleMode && half) {
+                      if (!doubleMode && shots > 1) {
                         // The two pair modes do not mix: double exposure returns to 3:4.
                         if (held) void controller.releaseExposure();
                         setAspect('3:4');
@@ -547,9 +585,11 @@ export function M0CameraScreen({ restored }: { restored?: RestoredCapture }) {
         </Pressable>
       </View>
       <Text accessibilityLiveRegion="polite" numberOfLines={2} style={[styles.captureStatus, { height: 32 * fontScale }]}>
-        {countdown !== undefined ? '셔터를 다시 누르면 타이머를 취소해요'
+        {countdown !== undefined ? strip && !doubleMode ? `네컷 ${Math.min(heldCount + 1, shots)}/${shots} · 셔터를 다시 누르면 멈춰요` : '셔터를 다시 누르면 타이머를 취소해요'
           : comparison.active ? '원본 비교 중 · 비교를 끄면 촬영할 수 있어요' : metering.busy ? metering.message
-          : state.phase !== 'idle' ? LABELS[state.phase] : timerNote ?? rollNotice ?? (half
+          : state.phase !== 'idle' ? LABELS[state.phase] : timerNote ?? rollNotice ?? (strip
+            ? held ? `네컷 · ${heldCount}컷 담음 · 셔터를 누르면 이어서 찍어요` : `네컷 · 셔터를 한 번 누르면 ${stripDelay}초마다 네 컷을 찍어요`
+            : half
             ? held ? '하프 · 두 번째 컷이 첫 컷 옆에 붙어요' : '하프 · 두 컷을 나란히 한 장에 담아요. 첫 번째 컷을 찍어 주세요'
             : doubleMode
             ? held ? '이중 노출 · 두 번째 컷이 첫 컷 위에 겹쳐져요' : '이중 노출 · 첫 번째 컷을 찍어 주세요'
@@ -666,6 +706,8 @@ const useStyles = createThemedStyles(theme => StyleSheet.create({
   squareMask: { position: 'absolute', left: 0, right: 0, backgroundColor: theme.photoMatte },
   squareRegion: { position: 'absolute', left: 0, right: 0 },
   ghost: { width: '100%', height: '100%', opacity: 0.5 },
+  stripThumbs: { position: 'absolute', left: 12, bottom: 12, flexDirection: 'row', gap: 6 },
+  stripThumb: { width: 52, height: 52, borderRadius: 3, borderWidth: 2, borderColor: '#FFFFFF' },
   halfThumb: { position: 'absolute', left: 12, bottom: 12, width: '22%', aspectRatio: 3 / 4, borderRadius: 4,
     borderWidth: 2, borderColor: '#FFFFFF' },
   frameTool: { minWidth: 48, height: 48, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center' },

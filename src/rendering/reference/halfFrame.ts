@@ -5,7 +5,7 @@ export const HALF_FRAME_MAX_PIXELS = 12_000_000;
 /** The unexposed strip between the two frames, as a share of a frame's short side. */
 export const HALF_FRAME_GAP = 0.03;
 
-function crop43(width: number, height: number): Rect {
+export function crop43(width: number, height: number): Rect {
   const ratio = width > height ? 4 / 3 : 3 / 4;
   const w = Math.floor(Math.min(width, height * ratio));
   const h = Math.floor(Math.min(height, width / ratio));

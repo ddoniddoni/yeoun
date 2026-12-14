@@ -113,4 +113,5 @@ test('a square shot keeps its aspect through recovery; older records read as 3:4
   }
   // A half-frame pair's joined source comes back as a pair, so it is not cropped again.
   expect(parseRecovery(JSON.stringify({ ...record, snapshot: { ...square, aspect: 'half' } }), 'renderer/lut-hash').snapshot.aspect).toBe('half');
+  expect(parseRecovery(JSON.stringify({ ...record, snapshot: { ...square, aspect: 'strip' } }), 'renderer/lut-hash').snapshot.aspect).toBe('strip');
 });

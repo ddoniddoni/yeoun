@@ -1,6 +1,15 @@
 # 03. 기술 설계와 구현 계약
 
 
+## 2026-12-15 네컷 스트립 — 여러 컷 보관과 합치기
+
+- 비율 메타데이터: `CaptureAspect`에 `'strip'`을 추가했다. `shotCount`(3:4·1:1 → 1, half → 2, strip → 4), `squareViewfinder`(1:1·strip), `captureFraming('strip') = 'full'`. `parseRecovery`/`parseAspect`가 `'strip'`을 받는다.
+- 컨트롤러: 보관 컷이 하나에서 배열로 바뀌었다. `captureFirstExposure`는 `holdShot(…, total)`이 되어 `min(total - 1, MAX_HELD_SHOTS = 3)`장까지 보관한다. 상태의 `exposure`는 마지막 보관 컷의 가이드, 새 `heldShots`는 모든 가이드(촬영 순서). 마지막 `capture`/`captureToRoll`이 `combine([...보관 컷, 마지막 컷], snapshot)`을 부르고, 성공하면 원본과 가이드를 모두 지운다. 실패·버리기·비율 변경(`releaseExposure`)·앱 종료는 보관 컷 전부를 지운다. 이중 노출·하프의 동작은 같다(total 2).
+- 합치기: `combineExposures(drafts, snapshot)`가 aspect로 고른다(strip 4장 → `joinPhotoStripJpegs`, half 2장, 그 외 2장 이중 노출). 장수가 다르면 거부한다. 스트립은 사진을 **한 장씩 읽고·디코드하고·그린 뒤 해제**해 큰 카메라 이미지가 동시에 하나만 살아 있다(스트립 surface와 함께). 결과는 `cache/yeoun-m0/<id>/photo-strip.jpg`, 픽셀은 JS로 오지 않는다.
+- 배치: `photoStripLayout`(`src/rendering/reference/photoStrip.ts`). 첫 컷의 3:4 crop 가운데 정사각형(정사각 촬영과 같은 정의, `stripFrame`)이 칸 크기다. 종이 여백 0.06, 칸 사이 0.04, 아래 0.32(칸 한 변 기준), 색 `#F4F1EA`. 한 번 축소해 **1,200만 화소 이하**(반올림으로 넘으면 칸을 줄임), 확대 없음. 각 컷은 자기 정사각형을 칸에 맞춰 그린다.
+- 화면: 셔터 한 번이 `stripRun`을 켜고 카운트다운(타이머 0이면 3초) → 촬영을 반복한다. 보관이 실패하거나 카운트다운이 막히면(앱 전환·패널·권한 등) 멈추고 보관 컷은 남는다. 마지막 컷은 결과 화면(또는 필름 롤)으로 간다.
+- **미검증:** 12MP 네 장을 차례로 합칠 때의 시간·최대 메모리, 연속 촬영 사이 카메라 준비 시간. NOT_RUN.
+
 ## 2026-12-15 하프 프레임 — 합치기와 파일 소유권
 
 - 비율 메타데이터: `CaptureAspect`에 `'half'`를 추가했다. `Snapshot.aspect`는 3:4가 아닐 때만 기록된다(`'1:1' | 'half'`). `parseRecovery`/`parseAspect`가 `'half'`를 받는다. 기존 기록은 그대로 열린다.

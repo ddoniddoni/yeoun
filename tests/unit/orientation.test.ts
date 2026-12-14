@@ -57,7 +57,7 @@ test('square framing is the centred square of the camera crop and matches the vi
   expect(captureFraming('1:1', true)).toBe('full');
   // A half-frame pair is saved already joined, so its export keeps the whole picture.
   expect(captureFraming('half', false)).toBe('full');
-  expect(nextAspect('3:4')).toBe('1:1'); expect(nextAspect('1:1')).toBe('half'); expect(nextAspect('half')).toBe('3:4');
+  expect(nextAspect('3:4')).toBe('1:1'); expect(nextAspect('1:1')).toBe('half'); expect(nextAspect('half')).toBe('strip'); expect(nextAspect('strip')).toBe('3:4');
   expect(parseAspect(undefined)).toBeUndefined(); expect(parseAspect('1:1')).toBe('1:1'); expect(parseAspect('half')).toBe('half');
   expect(() => parseAspect('4:5')).toThrow();
 });

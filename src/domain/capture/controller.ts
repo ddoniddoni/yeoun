@@ -4,10 +4,13 @@ import { assertFlashMode, type PhotoFlashMode } from './flash';
 import { copyExposure, type ExposureReading } from './metering';
 import { localStampDate } from '../filters/retroControls';
 import { restoredState, type RecoveryPort, type RestoredCapture } from './recovery';
+import type { CaptureAspect } from './aspect';
 export type Snapshot = Readonly<{
   id: string; settings: CameraSettings; position: 'front' | 'back'; capturedAt: string; grainSeed: number;
   flashMode: PhotoFlashMode; stampDate: number;
   sourceExposure?: ExposureReading;
+  /** Present only for square shots; absent means the camera's 3:4. */
+  aspect?: CaptureAspect;
 }>;
 export type ImportedPhotoInfo = Readonly<{ resized: boolean; flattened: boolean }>;
 export type Draft = Readonly<{ sourceUri: string; width: number; height: number; orientation: string; mirrored: boolean;
@@ -98,13 +101,14 @@ export class CaptureController {
     return output;
   }
   private cameraSnapshot(settings: CameraSettings, position: 'front' | 'back', grainSeed: number,
-    flashMode: PhotoFlashMode, sourceExposure?: ExposureReading): Snapshot {
+    flashMode: PhotoFlashMode, sourceExposure?: ExposureReading, aspect: CaptureAspect = '3:4'): Snapshot {
     assertGrainSeed(grainSeed);
     assertFlashMode(flashMode);
     const now = new Date();
     return Object.freeze({ id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
       capturedAt: now.toISOString(), stampDate: localStampDate(now), position, grainSeed, flashMode,
-      sourceExposure: sourceExposure ? copyExposure(sourceExposure) : undefined, settings: copyCameraSettings(settings) });
+      sourceExposure: sourceExposure ? copyExposure(sourceExposure) : undefined, settings: copyCameraSettings(settings),
+      ...(aspect === '1:1' ? { aspect } : {}) });
   }
   /**
    * First half of a double exposure: keep the raw shot and a display guide, stay on the camera.
@@ -139,12 +143,13 @@ export class CaptureController {
     try { await this.clearHeld(); this.emit({ phase: 'idle' }); }
     finally { this.busy = false; }
   }
-  async capture(settings: CameraSettings, position: 'front' | 'back', grainSeed = createGrainSeed(), flashMode: PhotoFlashMode = 'off', sourceExposure?: ExposureReading): Promise<void> {
+  async capture(settings: CameraSettings, position: 'front' | 'back', grainSeed = createGrainSeed(), flashMode: PhotoFlashMode = 'off',
+    sourceExposure?: ExposureReading, aspect: CaptureAspect = '3:4'): Promise<void> {
     if (this.busy || this.closed || this.draft) return;
     this.busy = true;
     const epoch = this.epoch;
     try {
-      this.snapshot = this.cameraSnapshot(settings, position, grainSeed, flashMode, sourceExposure);
+      this.snapshot = this.cameraSnapshot(settings, position, grainSeed, flashMode, sourceExposure, aspect);
       this.emit({ phase: 'capturing' });
       this.draft = await this.ports.capture(this.snapshot);
       if (epoch !== this.epoch) { await this.clearFiles(); this.emit({ phase: 'cancelled' }); return; }

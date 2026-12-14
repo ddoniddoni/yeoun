@@ -12,6 +12,8 @@ import { bindLutSource, createLutResources, releaseNativeResources,
 export type FilterStatus = Readonly<{ key: string; phase: 'loading' | 'applying' | 'ready' | 'error'; message?: string }>;
 export type PreviewLutRequest = {
   id: number; key: string; settings: CameraSettings; grainSeed: number; loading: boolean; stampDate?: number;
+  /** Square capture: effects lay out on the centred square the viewfinder shows. */
+  square?: boolean;
   // Worklets 0.7 serializes TypedArrays through a worklet initializer, which
   // cannot be unpacked back on RN. Shared payloads must use raw ArrayBuffers.
   assetKey?: string; planes?: readonly [ArrayBuffer, ArrayBuffer, ArrayBuffer]; error?: string;
@@ -97,7 +99,7 @@ export function renderCameraLut(cell: PreviewLutCell, render: RenderFrame,
           if (spatial) {
             cached.spatial ??= createSpatialResources();
             shader = bindSpatialSource(cached.spatial, source, shader, request.settings,
-              previewGeometry(frameTexture.width(), frameTexture.height(), frame.orientation, frame.isMirrored),
+              previewGeometry(frameTexture.width(), frameTexture.height(), frame.orientation, frame.isMirrored, !!request.square),
               request.grainSeed, frameResources, request.stampDate);
           }
           const paint = Skia.Paint();

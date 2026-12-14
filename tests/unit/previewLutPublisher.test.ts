@@ -106,3 +106,11 @@ test('zero strength publishes a bypass immediately without fetching a LUT', () =
   expect(ports.load).not.toHaveBeenCalled();
   expect(ports.publish).toHaveBeenCalledWith(expect.objectContaining({ loading: false, settings: expect.objectContaining({ intensity: 0 }) }));
 });
+
+test('the square flag reaches the camera request with its look', async () => {
+  const { ports, publisher } = setup();
+  publisher.select({ ...summer, square: true }); await Promise.resolve();
+  expect(ports.publish.mock.calls[0]![0]).toMatchObject({ key: 'summer', square: true, assetKey: 'time-summer' });
+  publisher.select({ ...summer, key: 'summer-34', square: false });
+  expect(ports.publish.mock.calls[1]![0]).toMatchObject({ key: 'summer-34', square: false });
+});

@@ -97,3 +97,18 @@ test('parser rejects unsafe filenames, invalid values, stale look versions and o
   ];
   for (const change of changes) expect(() => parseRecovery(JSON.stringify({ ...valid, ...change }), 'renderer/lut-hash')).toThrow();
 });
+test('a square shot keeps its aspect through recovery; older records read as 3:4 and unknown aspects fail', async () => {
+  const square: Snapshot = { ...snapshot, aspect: '1:1' };
+  const { store, raw } = setup(); await store.checkpoint(draft, square, output);
+  const record = parseRecovery(raw()!, 'renderer/lut-hash');
+  expect(record.snapshot).toEqual(square);
+  expect((await store.resume()).snapshot.aspect).toBe('1:1');
+  const plain = setup(); await plain.store.checkpoint(draft, snapshot, output);
+  expect(parseRecovery(plain.raw()!, 'renderer/lut-hash').snapshot).not.toHaveProperty('aspect');
+  // 3:4 written explicitly is the default and is not stored back.
+  expect(parseRecovery(JSON.stringify({ ...record, snapshot: { ...square, aspect: '3:4' } }), 'renderer/lut-hash').snapshot)
+    .not.toHaveProperty('aspect');
+  for (const aspect of ['16:9', 1, null]) {
+    expect(() => parseRecovery(JSON.stringify({ ...record, snapshot: { ...square, aspect } }), 'renderer/lut-hash')).toThrow();
+  }
+});

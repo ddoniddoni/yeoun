@@ -3,6 +3,7 @@ import { copyCameraSettings, type CameraSettings } from '../filters/cameraSettin
 import { assertGrainSeed } from '../filters/grainSeed';
 import { assertStampDate } from '../filters/retroControls';
 import { copyExposure, type ExposureReading } from './metering';
+import { parseAspect } from './aspect';
 
 export const RECOVERY_TTL = 24 * 60 * 60 * 1000;
 export type GalleryStatus = 'not-saved' | 'saving-gallery' | 'saved';
@@ -58,6 +59,8 @@ export function parseRecovery(raw: string, fingerprint: string): RecoveryRecord 
     typeof draft.orientation !== 'string' || !['up', 'down', 'left', 'right'].includes(draft.orientation) ||
     typeof draft.mirrored !== 'boolean') throw new Error('RECOVERY_METADATA');
   assertGrainSeed(value.grainSeed); assertStampDate(value.stampDate);
+  // Records written before square capture have no aspect and stay 3:4.
+  const aspect = parseAspect(value.aspect);
   // copyCameraSettings performs the runtime version/range/type checks, then copies only known fields.
   const settings = copyCameraSettings(object(value.settings) as CameraSettings);
   let imported: Draft['imported'];
@@ -73,7 +76,8 @@ export function parseRecovery(raw: string, fingerprint: string): RecoveryRecord 
   return { schemaVersion: 1, fingerprint, updatedAt, expiresAt, galleryStatus: data.galleryStatus as GalleryStatus,
     snapshot: { id: value.id, capturedAt: value.capturedAt, position: value.position, flashMode: value.flashMode,
       grainSeed: value.grainSeed, stampDate: value.stampDate, settings,
-      sourceExposure: value.sourceExposure === undefined ? undefined : copyExposure(object(value.sourceExposure) as ExposureReading) },
+      sourceExposure: value.sourceExposure === undefined ? undefined : copyExposure(object(value.sourceExposure) as ExposureReading),
+      ...(aspect === '1:1' ? { aspect } : {}) },
     draft: { ...dimensions(draft), orientation: draft.orientation, mirrored: draft.mirrored, imported },
     source: file(data.source, 'source'), output: { ...file(data.output, 'output'), ...dimensions(object(data.output)) } };
 }

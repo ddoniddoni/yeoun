@@ -7,6 +7,7 @@ import { draftFile, removeFile, type DraftFileName } from '../../platform/files/
 import { photoFrame, neutralizeOrientation, orientationTransform } from './jpegOrientation';
 import { createBundledDraftLutLoader, loadDraftLutPipeline } from './bundledLutLoader';
 import { assertGrainSeed } from '../../domain/filters/grainSeed';
+import { captureFraming, type Framing } from '../../domain/capture/aspect';
 import { hasSpatialEffects } from '../../domain/filters/retroControls';
 import { spatialGeometry } from '../reference/spatialGeometry';
 import { bindSpatialSource, createSpatialResources } from './spatialEffects';
@@ -18,7 +19,7 @@ export function renderJpeg(input: Uint8Array, matrix: readonly number[]) {
   return renderStyledJpeg(input, { kind: 'matrix', matrix });
 }
 
-export function renderLutJpeg(input: Uint8Array, settings: CameraSettings, pipeline?: SkiaLutPipeline, grainSeed = 0, stampDate = 0, framing: 'camera' | 'full' = 'camera') {
+export function renderLutJpeg(input: Uint8Array, settings: CameraSettings, pipeline?: SkiaLutPipeline, grainSeed = 0, stampDate = 0, framing: Framing = 'camera') {
   assertGrainSeed(grainSeed);
   return renderStyledJpeg(input, { kind: 'lut', settings: copyCameraSettings(settings), pipeline, grainSeed, stampDate }, undefined, framing);
 }
@@ -27,11 +28,11 @@ type JpegStyle = { kind: 'matrix'; matrix: readonly number[] } |
   { kind: 'lut'; settings: CameraSettings; pipeline?: SkiaLutPipeline; grainSeed: number; stampDate: number };
 
 // Only the display-only comparison uses a size bound. Saved exports remain full resolution.
-export function renderOriginalComparisonJpeg(input: Uint8Array, framing: 'camera' | 'full' = 'camera') {
+export function renderOriginalComparisonJpeg(input: Uint8Array, framing: Framing = 'camera') {
   return renderStyledJpeg(input, { kind: 'lut', settings: cameraSettings('original'), grainSeed: 0, stampDate: 0 }, 1600, framing);
 }
 
-function renderStyledJpeg(input: Uint8Array, style: JpegStyle, maxEdge?: number, framing: 'camera' | 'full' = 'camera') {
+function renderStyledJpeg(input: Uint8Array, style: JpegStyle, maxEdge?: number, framing: Framing = 'camera') {
   const normalized = neutralizeOrientation(input);
   const data = Skia.Data.fromBytes(normalized.bytes);
   let image: SkImage | null = null;
@@ -72,7 +73,7 @@ function renderStyledJpeg(input: Uint8Array, style: JpegStyle, maxEdge?: number,
       if (hasSpatial) {
         const resources = createSpatialResources(); drawing.push(...resources.owned);
         shader = bindSpatialSource(resources, source, shader, style.settings,
-          spatialGeometry(image.width(), image.height(), [a!, b!, c!, d!, tx!, ty!]), style.grainSeed, drawing, style.stampDate);
+          spatialGeometry(image.width(), image.height(), [a!, b!, c!, d!, tx!, ty!], false, framing === 'square'), style.grainSeed, drawing, style.stampDate);
       }
       const paint = Skia.Paint(); drawing.push(paint);
       paint.setShader(shader);
@@ -110,7 +111,7 @@ async function exportDraft(draft: Draft, snapshot: Snapshot, comparison: boolean
       finally { loader.clearCache(); }
     }
     const input = await source.bytes();
-    const framing = draft.imported ? 'full' : 'camera';
+    const framing = captureFraming(snapshot.aspect, !!draft.imported);
     const result = comparison ? renderOriginalComparisonJpeg(input, framing)
       : renderLutJpeg(input, settings, pipeline, snapshot.grainSeed, snapshot.stampDate, framing);
     // Release before publishing/writing output so a disposal failure cannot orphan a successful file.

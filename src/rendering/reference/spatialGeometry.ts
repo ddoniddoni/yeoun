@@ -2,7 +2,7 @@
 export type Affine = readonly [number, number, number, number, number, number];
 export type SpatialGeometry = Readonly<{ width: number; height: number; forward: Affine; inverse: Affine }>;
 
-export function spatialGeometry(width: number, height: number, transform: readonly number[], portrait = false): SpatialGeometry {
+export function spatialGeometry(width: number, height: number, transform: readonly number[], portrait = false, square = false): SpatialGeometry {
   'worklet';
   if (![width, height].every(value => Number.isInteger(value) && value > 0) ||
       transform.length !== 6 || !transform.every(Number.isFinite)) throw new Error('Invalid spatial geometry');
@@ -13,8 +13,11 @@ export function spatialGeometry(width: number, height: number, transform: readon
   const orientedWidth = Math.abs(a) * width + Math.abs(c) * height;
   const orientedHeight = Math.abs(b) * width + Math.abs(d) * height;
   const ratio = !portrait && orientedWidth > orientedHeight ? 4 / 3 : 3 / 4;
-  const w = Math.floor(Math.min(orientedWidth, orientedHeight * ratio));
-  const h = Math.floor(Math.min(orientedHeight, orientedWidth / ratio));
+  const cropWidth = Math.floor(Math.min(orientedWidth, orientedHeight * ratio));
+  const cropHeight = Math.floor(Math.min(orientedHeight, orientedWidth / ratio));
+  // Square shots take the centred square of that 3:4 crop, so they match what the viewfinder shows.
+  const w = square ? Math.min(cropWidth, cropHeight) : cropWidth;
+  const h = square ? Math.min(cropWidth, cropHeight) : cropHeight;
   if (w < 1 || h < 1) throw new Error('Empty spatial crop');
   const x = tx - (orientedWidth - w) / 2;
   const y = ty - (orientedHeight - h) / 2;
@@ -24,7 +27,7 @@ export function spatialGeometry(width: number, height: number, transform: readon
 }
 
 // Matches VisionCamera-Skia 5.2.3 renderToTexture's counter-rotation then mirror.
-export function previewGeometry(w: number, h: number, orientation: 'up' | 'down' | 'left' | 'right', mirrored: boolean): SpatialGeometry {
+export function previewGeometry(w: number, h: number, orientation: 'up' | 'down' | 'left' | 'right', mirrored: boolean, square = false): SpatialGeometry {
   'worklet';
   let transform: Affine;
   switch (orientation) {
@@ -40,7 +43,8 @@ export function previewGeometry(w: number, h: number, orientation: 'up' | 'down'
     transform = [a === 0 ? 0 : -a, b, c === 0 ? 0 : -c, d, outWidth - tx, ty];
   }
   // The app viewfinder is portrait and SkiaCamera fits the oriented image with cover.
-  return spatialGeometry(w, h, transform, true);
+  // In square mode the viewfinder masks to its centred square, which is this crop.
+  return spatialGeometry(w, h, transform, true, square);
 }
 
 export function bloomGeometry(width: number, height: number) {

@@ -21,6 +21,8 @@ const { values } = parseArgs({ options: {
   'max-edge': { type: 'string', default: '600' },
   // Review-only texture/tone overrides on top of each look's defaults, e.g. --texture instant=1,warmth=-1,dateStamp=1
   texture: { type: 'string' },
+  // Square capture: the centred square of the 3:4 crop, as the app's square shots use.
+  square: { type: 'boolean', default: false },
 }, allowPositionals: false });
 if (!values.fixtures || !values.out || !values.font) {
   throw new Error('Required: --fixtures sources.json --out artifacts/local/<run> --font font.ttf');
@@ -125,7 +127,7 @@ try {
         resized.flush(); image.delete(); image = resized.makeImageSnapshot();
       } finally { paint.delete(); resized.dispose(); }
     }
-    const geometry = spatialGeometry(image.width(), image.height(), [1, 0, 0, 1, 0, 0]);
+    const geometry = spatialGeometry(image.width(), image.height(), [1, 0, 0, 1, 0, 0], false, values.square);
     const columnWidth = 320, rowHeight = image.width() > image.height() ? 272 : 455;
     const sheet = CK.MakeSurface(columnWidth * 4, rowHeight * Math.ceil((looks.length + 1) / 4));
     if (!sheet) throw new Error('Cannot allocate proof sheet');
@@ -179,7 +181,7 @@ try {
   await writeFile(resolve(out, 'review.json'), JSON.stringify({
     sourceSeedSha256: seedHash, spatialBackend: SPATIAL_BACKEND_VERSION,
     backend: 'CanvasKit 0.40.0 software; NOT native/GPU/capture/JPEG verification',
-    strength: values.strength, textures, maxEdge, grainSeed: 317, stampDate: 261030,
+    strength: values.strength, textures, square: values.square, maxEdge, grainSeed: 317, stampDate: 261030,
     shaders: [LUT_SKSL, BRIGHT_SKSL, BLUR_SKSL, SPATIAL_SKSL].map(source => createHash('sha256').update(source).digest('hex')),
     fixtures, records,
   }, null, 2) + '\n');

@@ -20,6 +20,7 @@ import { pickLibraryPhoto, prepareLibraryPhoto, releasePickedPhoto } from '../pl
 import { CameraPauseGate } from '../platform/camera/pauseGate';
 import { exportOriginalComparison, exportPhoto } from '../rendering/adapters/exportPhoto';
 import { combineExposures } from '../rendering/adapters/doubleExposure';
+import { nextAspect, squareMaskHeight, type CaptureAspect } from '../domain/capture/aspect';
 import type { FilterStatus } from '../rendering/adapters/cameraLut';
 import { FilterControls, FilterPickerPanel, FilterAdjustmentPanel } from './FilterControls';
 import { CameraSheet } from './CameraSheet';
@@ -98,7 +99,11 @@ export function M0CameraScreen({ restored }: { restored?: RestoredCapture }) {
   // Double exposure: session-only mode. The controller holds the first shot; `held` shows its guide.
   const [doubleMode, setDoubleMode] = useState(false);
   const held = !!state.exposure;
-  const comparisonContext = `${cameraSettingsKey(settings)}/${filterRevision}/${grainSeed}/${device?.id ?? 'none'}/${foreground}`;
+  // Capture aspect: session-only. Square masks the 3:4 viewfinder to its centred square.
+  const [aspect, setAspect] = useState<CaptureAspect>('3:4');
+  const square = aspect === '1:1';
+  const squareMask = squareMaskHeight(previewWidth);
+  const comparisonContext = `${cameraSettingsKey(settings)}/${filterRevision}/${grainSeed}/${device?.id ?? 'none'}/${foreground}/${aspect}`;
   const markReady = useCallback(() => { readyRef.current = true; setReady(true); }, []);
   const markStopped = useCallback(() => { readyRef.current = false; setReady(false); }, []);
   const onRunningChange = useCallback((running: boolean) => { setCameraStopped(!running); pauseGate.setRunning(running); }, [pauseGate]);
@@ -212,7 +217,7 @@ export function M0CameraScreen({ restored }: { restored?: RestoredCapture }) {
     haptic('shutter');
     const firstExposure = doubleMode && !controller.state.exposure;
     void (firstExposure ? controller.captureFirstExposure(settings, position, grainSeed, flashMode, exposure)
-      : controller.capture(settings, position, grainSeed, flashMode, exposure)).then(() => {
+      : controller.capture(settings, position, grainSeed, flashMode, exposure, aspect)).then(() => {
       if (controller.state.phase === 'cancelled') setGrainSeed(createGrainSeed());
       if (firstExposure && controller.state.exposure) AccessibilityInfo.announceForAccessibility('첫 번째 컷을 담았어요. 겹쳐 찍을 두 번째 컷을 찍어 주세요.');
     });
@@ -311,7 +316,8 @@ export function M0CameraScreen({ restored }: { restored?: RestoredCapture }) {
               {/* A device key would recreate the session while reusing its photo output (iOS teardown abort). */}
               <CameraPreview ref={preview} device={device} photoOutput={photoOutput}
                 controlsEnabled={!meteringDisabled} onMetering={setMeteringState}
-                active={foreground && !cameraError && !overlayOpen && !importing} settings={comparison.previewSettings} grainSeed={grainSeed} filterRequestKey={filterRequestKey}
+                active={foreground && !cameraError && !overlayOpen && !importing} settings={comparison.previewSettings} grainSeed={grainSeed}
+                square={square} filterRequestKey={filterRequestKey}
                 onFilterStatus={setFilterStatus} onReady={markReady} onStopped={markStopped}
                 onRunningChange={onRunningChange} onError={onCameraError} onInfo={setInfo} onZoom={setZoomState} />
               {/* A composition guide only: the saved photo blends both raw shots, then applies the look. */}
@@ -319,8 +325,14 @@ export function M0CameraScreen({ restored }: { restored?: RestoredCapture }) {
                 style={StyleSheet.absoluteFill}>
                 <Image source={{ uri: state.exposure.uri }} resizeMode="cover" style={styles.ghost} />
               </View> : null}
-              {grid ? <CameraGrid /> : null}
-              <FrameCorners />
+              {square ? <>
+                <View pointerEvents="none" style={[styles.squareMask, { top: 0, height: squareMask }]} />
+                <View pointerEvents="none" style={[styles.squareMask, { bottom: 0, height: squareMask }]} />
+              </> : null}
+              <View pointerEvents="none" style={square ? [styles.squareRegion, { top: squareMask, bottom: squareMask }] : StyleSheet.absoluteFill}>
+                {grid ? <CameraGrid /> : null}
+                <FrameCorners />
+              </View>
               <Pressable accessible={false} importantForAccessibility="no" style={StyleSheet.absoluteFill}
                 disabled={meteringDisabled || !metering.ready || metering.busy || !metering.focusSupported}
                 onPress={event => { haptic('focus'); void preview.current?.focus({ x: event.nativeEvent.locationX / previewWidth,
@@ -333,7 +345,7 @@ export function M0CameraScreen({ restored }: { restored?: RestoredCapture }) {
               <CaptureFlash active={state.phase === 'capturing'} />
               <Countdown seconds={countdown} />
               <View pointerEvents="none" style={styles.frameLabel}>
-                <Text style={styles.badge}>{comparison.active ? filterReady ? '원본 비교' : '원본 전환 중' : '3:4'}</Text>
+                <Text style={styles.badge}>{comparison.active ? filterReady ? '원본 비교' : '원본 전환 중' : aspect}</Text>
                 {exposureLabel ? <Text style={styles.badge}>{exposureLabel}</Text> : null}
               </View>
               <View pointerEvents="box-none" style={styles.filterNotice}>
@@ -355,6 +367,20 @@ export function M0CameraScreen({ restored }: { restored?: RestoredCapture }) {
                   <Text style={[styles.frameToolText, zoom.value > zoom.range.min && { color: theme.accent }]}>{zoomLabel(zoom.value)}</Text>
                 </Pressable> : <View />}
                 <View style={styles.frameToolGroup}>
+                  <Pressable accessibilityRole="button" accessibilityLabel={`화면 비율 ${square ? '정사각형' : '3:4'}`}
+                    accessibilityHint="3:4와 정사각형을 오가요. 저장 사진도 같은 비율로 잘려요."
+                    accessibilityState={{ disabled: settingsDisabled || countdown !== undefined }}
+                    disabled={settingsDisabled || countdown !== undefined}
+                    onPress={() => {
+                      haptic('select');
+                      const next = nextAspect(aspect);
+                      setAspect(next);
+                      AccessibilityInfo.announceForAccessibility(next === '1:1' ? '정사각형으로 찍어요.' : '3:4로 찍어요.');
+                    }}
+                    style={({ pressed }) => [styles.frameTool, pressed && styles.pressed,
+                      (settingsDisabled || countdown !== undefined) && styles.disabled]}>
+                    <Text style={[styles.frameToolText, square && { color: theme.accent }]}>{aspect}</Text>
+                  </Pressable>
                   <Pressable accessibilityRole="button"
                     accessibilityLabel={!doubleMode ? '이중 노출 꺼짐' : held ? '이중 노출, 두 번째 컷 차례' : '이중 노출, 첫 번째 컷 차례'}
                     accessibilityHint={!doubleMode ? '켜면 두 컷을 한 장에 겹쳐 찍어요.' : held ? '누르면 첫 번째 컷을 지우고 다시 찍어요.' : '다시 누르면 이중 노출을 꺼요.'}
@@ -521,6 +547,8 @@ const useStyles = createThemedStyles(theme => StyleSheet.create({
   filterNotice: { position: 'absolute', left: 12, right: 12, bottom: 68, alignItems: 'center' },
   frameTools: { position: 'absolute', left: 8, right: 8, bottom: 8, flexDirection: 'row', justifyContent: 'space-between' },
   frameToolGroup: { flexDirection: 'row' },
+  squareMask: { position: 'absolute', left: 0, right: 0, backgroundColor: theme.photoMatte },
+  squareRegion: { position: 'absolute', left: 0, right: 0 },
   ghost: { width: '100%', height: '100%', opacity: 0.5 },
   frameTool: { minWidth: 48, height: 48, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center' },
   frameToolText: { color: theme.onPhoto, backgroundColor: theme.photoOverlay, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 14,

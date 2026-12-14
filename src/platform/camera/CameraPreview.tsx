@@ -17,9 +17,11 @@ export type CameraPreviewHandle = {
   /** Requests a zoom factor; the applied state comes back through onZoom. */
   zoom(value: number): void;
 };
-export function CameraPreview({ ref, device, photoOutput, active, controlsEnabled, settings, grainSeed, filterRequestKey, onFilterStatus, onReady, onStopped, onRunningChange, onError, onInfo, onMetering, onZoom }: {
+export function CameraPreview({ ref, device, photoOutput, active, controlsEnabled, settings, grainSeed, square = false, filterRequestKey, onFilterStatus, onReady, onStopped, onRunningChange, onError, onInfo, onMetering, onZoom }: {
   ref?: Ref<CameraPreviewHandle>; controlsEnabled: boolean; onMetering(state: MeteringState): void; onZoom(state: ZoomState): void;
   device: CameraDevice; photoOutput: CameraPhotoOutput; active: boolean; settings: CameraSettings; grainSeed: number;
+  /** Square capture: the preview's effects use the centred square crop. The screen masks the rest. */
+  square?: boolean;
   onFilterStatus(status: FilterStatus): void;
   filterRequestKey: string;
   onReady(): void; onStopped(): void; onError(error: Error): void; onInfo(info: string): void;
@@ -51,7 +53,7 @@ export function CameraPreview({ ref, device, photoOutput, active, controlsEnable
     reconnectMetering: () => active && controlsEnabled ? startMetering() : Promise.resolve(),
     captureExposure: () => active && controlsEnabled ? metering.captureExposure() : undefined,
   }), [active, controlsEnabled, metering, startMetering, zoom]);
-  const lut = useCameraLut(settings, grainSeed, filterRequestKey, onFilterStatus);
+  const lut = useCameraLut(settings, grainSeed, filterRequestKey, onFilterStatus, square);
   const reported = useMemo(() => createSynchronizable<number | undefined>(undefined), []);
   const reportStopped = useCallback(() => {
     frameEpoch.setBlocking(frameEpoch.getBlocking() + 1);

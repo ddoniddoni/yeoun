@@ -78,3 +78,21 @@ test('preview counter rotation and mirror precede grain coordinates', () => {
   expect(previewGeometry(1280, 960, 'right', true).forward).toEqual([0, -1, -1, 0, 960, 1280]);
   expect(previewGeometry(960, 1280, 'up', true).forward).toEqual([-1, 0, 0, 1, 960, 0]);
 });
+
+test('square crops the centred square of the 3:4 crop in export and preview, in every orientation', () => {
+  for (const orientation of [1, 2, 3, 4, 5, 6, 7, 8] as const) {
+    const geometry = spatialGeometry(4032, 3024, orientationTransform(orientation, 4032, 3024), false, true);
+    expect([geometry.width, geometry.height]).toEqual([3024, 3024]);
+    // The square's centre is the photo's centre, so square and 3:4 shots share a middle.
+    const [a, b, c, d, tx, ty] = geometry.forward;
+    expect(a * 2016 + c * 1512 + tx).toBe(1512); expect(b * 2016 + d * 1512 + ty).toBe(1512);
+  }
+  // A 16:9 portrait preview stream: the viewfinder shows its 3:4 crop, and square is that crop's centre.
+  const preview = previewGeometry(1920, 1080, 'right', false, true);
+  expect([preview.width, preview.height]).toEqual([1080, 1080]);
+  // A wider-than-3:4 stream: the square follows the 3:4 crop (810 wide), not the frame's short side.
+  const wide = previewGeometry(1080, 1080, 'up', false, true);
+  expect([wide.width, wide.height]).toEqual([810, 810]);
+  // Off is unchanged.
+  expect(previewGeometry(1280, 960, 'left', false, false)).toEqual(previewGeometry(1280, 960, 'left', false));
+});

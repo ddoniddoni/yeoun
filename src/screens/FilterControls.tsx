@@ -171,7 +171,7 @@ const EFFECT_ICONS: readonly (readonly [EffectKey, CameraIconName])[] = [
   ['hsl', 'hsl'], ['split', 'splitTone'],
   ['grain', 'grain'], ['bloom', 'bloom'], ['softness', 'softness'], ['vignette', 'vignette'],
   ['halation', 'sun'], ['sharpness', 'focus'], ['digitalNoise', 'grid'], ['lightLeak', 'flash'], ['dust', 'grain'],
-  ['aberration', 'compare'], ['fisheye', 'fisheye'], ['edgeBlur', 'edgeBlur'], ['prism', 'prism'], ['frame', 'album'], ['instant', 'instant'], ['slide', 'slide'],
+  ['aberration', 'compare'], ['fisheye', 'fisheye'], ['edgeBlur', 'edgeBlur'], ['prism', 'prism'], ['directFlash', 'directFlash'], ['frame', 'album'], ['instant', 'instant'], ['slide', 'slide'],
 ];
 const EFFECTS = EFFECT_ICONS.map(([key, icon]) => ({ key, icon, label: isEditorTab(key) ? GRADE_LABELS[key] : EFFECT_LABELS[key] }));
 

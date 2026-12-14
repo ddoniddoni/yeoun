@@ -115,7 +115,7 @@ function bindSpatial(source, looked, settings, geometry, owned) {
     settings.vignette, settings.halation, settings.sharpness, settings.softness, settings.digitalNoise,
     settings.lightLeak, settings.dust, settings.aberration, settings.frame, settings.instant,
     settings.brightness, settings.contrast, settings.saturation, settings.warmth, settings.dateStamp ? 1 : 0, 261030,
-    ...colorGradeUniforms(settings), settings.fisheye, settings.edgeBlur, settings.prism, settings.slide,
+    ...colorGradeUniforms(settings), settings.fisheye, settings.edgeBlur, settings.prism, settings.slide, settings.directFlash,
   ], [source, looked, blurred]));
 }
 

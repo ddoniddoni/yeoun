@@ -1,6 +1,17 @@
 # 02. 필터와 렌더링 계약
 
 
+## 2026-12-15 직광 플래시 (공간 효과에 추가)
+
+`RETRO_AMOUNTS` 끝에 `directFlash`(0~1, 기본 0, `ADDED_AMOUNTS`)를 추가했다. uniform은 슬라이드 뒤 마지막으로 총 60 float다(CanvasKit slot 조회로 확인, directFlash@59). 코드는 `src/rendering/shaders/directFlash.ts`, CPU 참조는 `src/rendering/reference/directFlash.ts`.
+
+1. 위치: 장면의 빛이므로 look 단계 직후 linear 값에 적용한다. `linear = flashLook(toneLinear(…), lensP)`. 렌즈가 읽는 위치(`lensP`)를 쓰고, 빛 번짐·붉은 번짐·입자·종이 효과보다 앞이다.
+2. 감쇠: crop 중심에서 짧은 변의 절반을 1로 둔 거리 `q`로 `fall = 1/(1 + 1.2·|q|²)`. 플래시 빛은 `fall²`로 줄어 3:4 모서리에서 약 5%다.
+3. 빛: `color·(1 - 0.6·f) + color^0.75 · 1.3·f·fall²·reach`. 주변광은 줄고(플래시 노출), 반사율 추정 `color^0.75`에 정면 빛을 더해 피사체 그림자가 옅어진다. 깊이가 없으므로 `reach = smoothstep(0.002, 0.03, Y)·(1 - 0.7·smoothstep(0.4, 0.9, Y))`로 거의 검은 곳(닿지 않은 배경)과 이미 밝은 곳(햇빛 받은 하늘)은 덜 받는다.
+4. 색: `×mix(1, (0.95, 1, 1.07), f)`의 차가운 플래시색, 밝아진 부분(`smoothstep(0.6, 1, Y')`)은 `0.5·f`만큼 무채색으로 평평해진다. clamp 0~1.
+5. 버전·호환: 렌더러·spatial 버전 유지(**HUMAN_REVIEW_PENDING**, 앞선 추가 효과와 같음). 0이면 함수가 바로 반환해 develop과 같은 입력 50장의 검수 렌더가 바이트 단위로 같았다. 저장 기록에 필드가 없으면 0.
+6. 검증: CanvasKit에서 같은 SkSL을 125색 × 위치 4곳 × 강도 3개로 그려 CPU 참조와 비교한 최대 차이 0.002(8비트 한 단계 미만). 600px 검수 렌더로 인물(밝은 배경·검은 배경)·음식·야경·풍경을 확인했다. 첫 두 구현(노출 단계 방식, 검정까지 들어 올리는 방식)은 각각 효과가 약하거나 검은 배경이 회색으로 떠서 고쳤다. 기기 GPU 결과는 NOT_RUN.
+
 ## 2026-12-15 슬라이드 마운트와 전체 crop 효과 좌표
 
 `RETRO_AMOUNTS` 끝에 `slide`(0~1, 기본 0, `ADDED_AMOUNTS`)를 추가했다. uniform은 렌즈 블록 뒤 마지막 `slide`로 총 59 float다(CanvasKit slot 조회로 확인, slide@58). 코드는 `src/rendering/shaders/mount.ts`.

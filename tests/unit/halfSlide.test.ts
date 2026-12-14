@@ -65,7 +65,7 @@ test('the slide mount reads as off when absent, turns on the spatial pass and ta
   expect(textureSummary({ ...plain, slide: 1 })).toEqual(['슬라이드 100']);
   const prism = SPATIAL_SKSL.indexOf('uniform float prism;'), slide = SPATIAL_SKSL.indexOf('uniform float slide;');
   expect(prism).toBeGreaterThan(0); expect(slide).toBeGreaterThan(prism);
-  expect(SPATIAL_SKSL.lastIndexOf('uniform ')).toBe(slide);
+  expect(SPATIAL_SKSL.indexOf('uniform float directFlash;')).toBeGreaterThan(slide);
   // The mount is drawn over the finished photo and keeps the date stamp inside the window.
   expect(SPATIAL_SKSL).toContain('mix(mixed, slideColor(normalized), slideMask(normalized))');
   expect(SPATIAL_SKSL).toContain('max(stampInset(), slideInset())');

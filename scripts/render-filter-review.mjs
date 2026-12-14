@@ -44,6 +44,10 @@ const textures = Object.fromEntries((values.texture?.split(',') ?? []).map(entry
     if (!Number.isFinite(value) || value < min || value > max) throw new Error(`Invalid texture ${entry}`);
     return [key, value];
   }
+  if (key === 'stampFormat' || key === 'stampColor') {
+    if (![0, 1, 2].includes(value)) throw new Error(`Invalid texture ${entry}`);
+    return [key, value];
+  }
   if (key === 'dateStamp') {
     if (value !== 0 && value !== 1) throw new Error(`Invalid texture ${entry}`);
     return [key, value === 1];
@@ -116,6 +120,7 @@ function bindSpatial(source, looked, settings, geometry, owned) {
     settings.lightLeak, settings.dust, settings.aberration, settings.frame, settings.instant,
     settings.brightness, settings.contrast, settings.saturation, settings.warmth, settings.dateStamp ? 1 : 0, 261030,
     ...colorGradeUniforms(settings), settings.fisheye, settings.edgeBlur, settings.prism, settings.slide, settings.directFlash,
+    settings.filmEdge, settings.stampFormat, settings.stampColor,
   ], [source, looked, blurred]));
 }
 

@@ -27,6 +27,7 @@ export const CODE_FIELDS = [
   'blueHue', 'blueSaturation', 'blueLuminance', 'purpleHue', 'purpleSaturation', 'purpleLuminance',
   'shadowHue', 'shadowTint', 'highlightHue', 'highlightTint', 'splitBalance',
   'dateStamp',
+  'filmEdge', 'stampFormat', 'stampColor',
 ] as const;
 type CodeField = typeof CODE_FIELDS[number];
 

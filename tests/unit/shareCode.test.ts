@@ -68,6 +68,7 @@ test('the tables cover every setting and filter, and published indices never mov
   expect(CODE_FIELDS.slice(0, 4)).toEqual(['intensity', 'grain', 'bloom', 'vignette']);
   expect(CODE_FIELDS.indexOf('directFlash')).toBe(17);
   expect(CODE_FIELDS.indexOf('dateStamp')).toBe(45);
+  expect(CODE_FIELDS.slice(46)).toEqual(['filmEdge', 'stampFormat', 'stampColor']);
   expect(CODE_FILTERS.indexOf('retro-film')).toBe(12);
   expect(CODE_FILTERS.indexOf('portrait-mono')).toBe(19);
 });

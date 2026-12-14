@@ -1,6 +1,21 @@
 # 개발 진행 기록
 
-## 현재 상태 — 2026-12-15 내 색감 공유 코드
+## 현재 상태 — 2026-12-15 필름 테두리와 날짜 형식
+
+- 요청: 사용자가 재비교 후보 중 필름 테두리·날짜 형식을 요청했다(Dazz·OldRoll·Huji 대응). develop `35980ca`에서 `feature/film-edge-stamp`로 진행했다. 새 패키지·권한·네이티브 변경·renderer/spatial 버전 변경 없음.
+- 동작: 질감 탭 '직광 플래시' 다음에 '필름 테두리'(35mm 네거티브 스캔처럼 검은 필름 베이스, 긴 변의 퍼포레이션 구멍, 주황 프레임 번호 'NN ▶ NNA'). 날짜 도장을 켜면 같은 탭에 '날짜 형식'(26.10.30 / '26 10 30 / 10 30 '26)과 '날짜 색'(주황·노랑·빨강)이 보인다. 기본값은 지금까지와 같다. 수식은 `docs/02_FILTER_ENGINE.md`.
+- 변경 파일: src/rendering/shaders/filmEdge.ts(신규), retro.ts(`segmentMask`·`stampCell`·형식별 `stampMask`), spatial.ts, src/domain/filters/stampStyle.ts(신규), retroControls.ts, cameraSettings.ts, effectSummary.ts, src/domain/recipes/shareCode.ts(필드 46~48), src/rendering/adapters/spatialEffects.ts, src/screens/FilterControls.tsx, ColorGradeControls.tsx(`Segments` 공개), CameraIcon.tsx(글리프), scripts/render-filter-review.mjs, 테스트 4개(filmEdge 신규, spatialEffects, directFlash, shareCode), 문서 5개.
+- 실제 명령과 결과:
+  - `npm run typecheck`(`tsc --noEmit -p .`): 오류 12개(기존과 동일).
+  - `npm test -- --runInBand`(`jest --runInBand`): 639개 중 36개 실패, 실패 목록이 직전 실행과 완전히 같다. 새 테스트 4개 통과: 셰이더 `stampCell` 표를 그대로 실행해 `stampText`와 비교, 셰이더 색과 선택지 일치, 필드 없음 = 0·잘못된 값 거부·설정 키 구분, uniform 순서. `RETRO_AMOUNTS` 매개변수 1건도 통과했다.
+  - CanvasKit: 합성 SkSL 컴파일과 uniform slot을 확인했다(63 float, filmEdge@60, stampFormat@61, stampColor@62).
+  - develop 대비 0값 동일성: develop 트리와 이 브랜치로 필터 5개 × 사진 5장을 네 조합(기본, 날짜 도장 켬, 정사각+슬라이드, 전체+인스턴트)으로 렌더했다. PNG 120개가 바이트 단위로 같았다.
+  - 600px 검수 렌더(`artifacts/local/edge-review/`, git 제외): 세로·가로·정사각의 구멍 방향과 창 안 날짜를 확인했다. 인쇄의 A가 클립 범위 때문에 F처럼 잘린 것을 확대해 발견하고 고쳤다.
+- 작업 메모: 동일성 비교의 첫 실행은 zsh가 `$args`를 나누지 않아 인자 오류로 실패했다(양쪽 모두 실패, 결과 무효). `${=args}`로 다시 실행했다.
+- 미확인(NOT_RUN): 기기 미리보기·저장본 일치, 날짜 형식·색 선택 UI 동작, 미리보기 프레임률, lint, 빌드. 화면 컴포넌트 테스트 도구가 없어 UI는 typecheck만 거쳤다.
+- 다음 후보(자동 시작 안 함): 볼륨 버튼 셔터, 스트립 종이를 필터에서 제외, 필름 테두리 종류 추가(중형·인스턴트), 음식 수평 안내(센서 패키지 승인 필요).
+
+## 이전 기록 — 2026-12-15 내 색감 공유 코드
 
 - 요청: 사용자가 재비교 후보 중 내 색감 공유 코드를 요청했다(VSCO 레시피·Filmil 필터 공유 대응). develop `e3ce7f7`에서 `feature/look-share-code`로 진행했다. 새 패키지·권한·DB·렌더링 변경 없음.
 - 동작: 나의 색감 '관리' → '코드로 공유'(시스템 공유 창, 이름·`LOOK1.` 코드·안내 문장). '받은 색감 코드로 가져오기'에 붙여 넣으면 즉시 해석해 필터·강도를 보여 주고, 이름을 고쳐 저장하거나 바로 불러온다. 잘림·다른 버전·코드 없음은 이유와 함께 거부.

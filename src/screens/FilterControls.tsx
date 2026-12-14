@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { EFFECT_LABELS } from '../domain/filters/effectSummary';
 import { CAMERA_COLLECTIONS, CAMERA_FILTERS, SELECTABLE_FILTERS, isRetiredFilter, type CameraFilterId, type CameraSettings } from '../domain/filters/cameraSettings';
-import { TONE_ADJUSTMENTS, type RetroAmount, type ToneAdjustment, type ToneControls } from '../domain/filters/retroControls';
+import { TONE_ADJUSTMENTS, localStampDate, type RetroAmount, type ToneAdjustment, type ToneControls } from '../domain/filters/retroControls';
 import { CameraIcon, type CameraIconName } from './CameraIcon';
 import { IconButton } from './CameraControls';
 import { FilterThumbnail } from './FilterThumbnail';
@@ -12,7 +12,8 @@ import { isRetainedLook } from '../domain/filters/retainedLooks';
 import { useCameraTheme, createThemedStyles } from './ThemeProvider';
 import { RecipeControls } from './RecipeControls';
 import { EffectAmount } from './EffectAmount';
-import { HslEditor, SplitToneEditor } from './ColorGradeControls';
+import { HslEditor, Segments, SplitToneEditor } from './ColorGradeControls';
+import { STAMP_COLORS, STAMP_FORMATS, stampText, type StampStyle } from '../domain/filters/stampStyle';
 import { TonePad } from './TonePad';
 import type { ColorGradeControls } from '../domain/filters/colorGrade';
 
@@ -27,6 +28,8 @@ const FILTER_BY_ID = new Map(CAMERA_FILTERS.map(filter => [filter.id, filter]));
 function withCurrent(id: CameraFilterId): ReadonlyArray<typeof CAMERA_FILTERS[number]> {
   return isRetiredFilter(id) ? [...SELECTABLE_FILTERS, FILTER_BY_ID.get(id)!] : SELECTABLE_FILTERS;
 }
+/** The format choices show today's date the way it would be printed. */
+const TODAY_STAMP = localStampDate();
 const RETIRED_NOTE = '목록에서 뺀 이전 필터예요 · 즐겨찾기와 내 색감에서는 계속 쓸 수 있어요';
 function useFavoriteList(ids: readonly FavoriteFilterId[]) {
   // Keep the original available in every favorites view; never auto-select a different look.
@@ -171,7 +174,7 @@ const EFFECT_ICONS: readonly (readonly [EffectKey, CameraIconName])[] = [
   ['hsl', 'hsl'], ['split', 'splitTone'],
   ['grain', 'grain'], ['bloom', 'bloom'], ['softness', 'softness'], ['vignette', 'vignette'],
   ['halation', 'sun'], ['sharpness', 'focus'], ['digitalNoise', 'grid'], ['lightLeak', 'flash'], ['dust', 'grain'],
-  ['aberration', 'compare'], ['fisheye', 'fisheye'], ['edgeBlur', 'edgeBlur'], ['prism', 'prism'], ['directFlash', 'directFlash'], ['frame', 'album'], ['instant', 'instant'], ['slide', 'slide'],
+  ['aberration', 'compare'], ['fisheye', 'fisheye'], ['edgeBlur', 'edgeBlur'], ['prism', 'prism'], ['directFlash', 'directFlash'], ['frame', 'album'], ['instant', 'instant'], ['slide', 'slide'], ['filmEdge', 'filmEdge'],
 ];
 const EFFECTS = EFFECT_ICONS.map(([key, icon]) => ({ key, icon, label: isEditorTab(key) ? GRADE_LABELS[key] : EFFECT_LABELS[key] }));
 
@@ -181,7 +184,7 @@ export function FilterAdjustmentPanel({ settings, disabled, onSelect, onRecipe, 
   onRecipe(settings: CameraSettings): void;
   onTexture(control: 'grain' | 'bloom' | RetroAmount | ToneAdjustment, value: number): void;
   /** Several fields that change together: the pad's brightness and warmth, or a split-tone colour and its first strength. */
-  onAdjust(patch: Partial<ColorGradeControls & ToneControls>): void;
+  onAdjust(patch: Partial<ColorGradeControls & ToneControls & StampStyle>): void;
   onDateStamp(enabled: boolean): void; onReset(): void;
 }) {
   const theme = useCameraTheme();
@@ -218,6 +221,14 @@ export function FilterAdjustmentPanel({ settings, disabled, onSelect, onRecipe, 
       </View>
       {settings.intensity === 0 ? <Text style={styles.caption}>강도 0% · 날짜를 포함한 모든 효과가 꺼져 있어요</Text>
         : settings.dateStamp ? <Text style={styles.caption}>{imported ? '사진을 가져온 날짜가 찍혀요. 원래 촬영일과 다를 수 있어요.' : '촬영한 날짜가 저장 사진에도 남아요.'}</Text> : null}
+      {settings.dateStamp ? <View style={styles.stampStyle}>
+        <Segments label="날짜 형식" value={String(settings.stampFormat)} disabled={disabled} accent={accent} wash={wash}
+          options={STAMP_FORMATS.map((_, index) => [String(index), stampText(TODAY_STAMP, index)] as const)}
+          onChange={value => onAdjust({ stampFormat: Number(value) })} />
+        <Segments label="날짜 색" value={String(settings.stampColor)} disabled={disabled} accent={accent} wash={wash}
+          options={STAMP_COLORS.map((color, index) => [String(index), color.name] as const)}
+          onChange={value => onAdjust({ stampColor: Number(value) })} />
+      </View> : null}
     </> : <Text style={styles.caption}>필터를 고르면 강도와 질감을 조절할 수 있어요</Text>}
     <RecipeControls settings={settings} disabled={disabled} imported={imported} onSelect={onRecipe} />
   </View>;
@@ -257,6 +268,7 @@ const useStyles = createThemedStyles(theme => StyleSheet.create({
     borderWidth: 1, borderColor: 'transparent' },
   effectName: { color: theme.secondary, fontSize: 12 },
   footer: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48 },
+  stampStyle: { gap: 8 },
   dateLabel: { color: theme.text, fontSize: 14, flex: 1 }, divider: { width: 1, height: 20, backgroundColor: theme.line },
   pressed: { opacity: 0.65 }, disabled: { opacity: 0.4 },
 }));

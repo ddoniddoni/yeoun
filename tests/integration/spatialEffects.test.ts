@@ -78,8 +78,8 @@ test('halation reuses the same three bounded bloom passes even when bloom is off
   bindSpatialSource(compiled, r.source, r.looked, { ...cameraSettings('retro-film'), bloom: 0 }, geometry, 7, drawing, 261030);
   const uniforms = jest.mocked(compiled.composite.makeShaderWithChildren).mock.calls[0]![0];
   expect(uniforms.slice(14, 16)).toEqual([800, 0.075]);
-  // The date stamp precedes the 23 colour-grade, 3 lens, 1 mount and 1 flash slots.
-  expect(uniforms.slice(-30, -28)).toEqual([1, 261030]);
+  // The date stamp precedes the 23 colour-grade, 3 lens, 1 mount, 1 flash and 3 film-edge slots.
+  expect(uniforms.slice(-33, -31)).toEqual([1, 261030]);
   expect(skia.Surface.MakeOffscreen).toHaveBeenCalledTimes(3);
   releaseNativeResources([...compiled.owned, ...drawing]);
   for (const resource of r.allocated) expect(resource.dispose).toHaveBeenCalledTimes(1);
@@ -96,7 +96,7 @@ test('soft focus and overlay effects allocate no extra surface and forward the c
   expect(compiled.composite.makeShaderWithChildren).toHaveBeenCalledWith([
     ...geometry.forward, 3024, 4032, 384 / 3024, 512 / 4032, 0.9, 0, 0, 7, 1600, 0.04,
     0.04, 0, 0, 0.72, 0, 0.4, 0.3, 0, 0, 0.6, 0, 0, 0, 0, 1, 261029,
-    ...Array<number>(23 + 3 + 1 + 1).fill(0),
+    ...Array<number>(23 + 3 + 1 + 1 + 3).fill(0),
   ], [r.source, r.looked, r.looked]);
   // Uniforms are positional: one value per declared float slot, in declaration order.
   const slots = [...SPATIAL_SKSL.matchAll(/uniform float(\d)? \w+/g)].reduce((sum, [, size]) => sum + Number(size ?? 1), 0);

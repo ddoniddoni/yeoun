@@ -120,6 +120,24 @@ export const filterIllustrations = [
     <path d="M12 17l38-7 2 11-38 7zM12 34h40"/>
     <path d="M20 41h23M20 46h14" stroke="#9DA698"/>
   ` },
+  { id: 'scene-noir', label: '느와르', body: `
+    <rect x="12" y="10" width="40" height="44" rx="3" fill="#47423F" stroke="none"/>
+    <path d="M30 27l-9 21h30l-9-21z" fill="#8E8883" stroke="none"/>
+    <path d="M12 46h40v8H12z" fill="#B3ADA7" stroke="none"/>
+    <path d="M36 50V24M36 18v-2" stroke="#F4F1EC"/>
+    <path d="M31 24h10l-2-6h-6z" fill="#F4F1EC" stroke="#F4F1EC"/>
+    <rect x="12" y="10" width="40" height="44" rx="3"/>
+  ` },
+  { id: 'portrait-mono', label: '흑백 편지', body: `
+    <g transform="rotate(-8 32 18)">
+      <rect x="21" y="7" width="22" height="21" rx="1" fill="#fff"/>
+      <rect x="24" y="10" width="16" height="14" fill="#C2BDB7" stroke="none"/>
+      <circle cx="32" cy="15" r="3" fill="#77716C" stroke="none"/>
+      <path d="M26.5 24c1-3.5 3-5 5.5-5s4.5 1.5 5.5 5z" fill="#77716C" stroke="none"/>
+    </g>
+    <path d="M10 25h44v27H10z" fill="#EEEBE7"/>
+    <path d="M10 25l22 14 22-14M10 52l16-13M54 52L38 39"/>
+  ` },
 ];
 
 export function illustrationBody(icon) {

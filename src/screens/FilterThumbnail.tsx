@@ -22,6 +22,8 @@ const PREVIEWS: Record<CameraFilterId, ImageSourcePropType> = {
   'portrait-peach': require('../../assets/filter-previews/portrait-peach.png'),
   'food-table': require('../../assets/filter-previews/food-table.png'),
   'food-cafe': require('../../assets/filter-previews/food-cafe.png'),
+  'scene-noir': require('../../assets/filter-previews/scene-noir.png'),
+  'portrait-mono': require('../../assets/filter-previews/portrait-mono.png'),
 };
 export const FilterThumbnail = memo(function FilterThumbnail({ id }: { id: CameraFilterId }) {
   return <Image source={PREVIEWS[id]} resizeMode="cover" fadeDuration={0} style={styles.photo}

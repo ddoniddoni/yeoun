@@ -23,6 +23,8 @@ const ARTWORK: Record<CameraFilterId, ImageSourcePropType> = {
   'scene-rain': require('../../assets/filter-icons/scene-rain.png'),
   'time-night': require('../../assets/filter-icons/time-night.png'),
   'scene-ending': require('../../assets/filter-icons/scene-ending.png'),
+  'scene-noir': require('../../assets/filter-icons/scene-noir.png'),
+  'portrait-mono': require('../../assets/filter-icons/portrait-mono.png'),
 };
 
 export const FilterSwatch = memo(function FilterSwatch({ id, size = 44 }: { id: CameraFilterId; size?: number }) {

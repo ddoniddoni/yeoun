@@ -1,6 +1,9 @@
 import { COLLECTION_IDS, type CollectionId, type DraftFilter, type FilterSeed, type FilterSeedIssue } from './types.ts';
 
 export const SUPPORTED_RENDER_CONTRACT_VERSION = '0.1.0';
+export const FILTERS_PER_COLLECTION: Readonly<Record<CollectionId, number>> = {
+  light: 3, time: 3, scene: 4, retro: 4, portrait: 3, food: 2,
+};
 
 /** Only call after the authoring JSON Schema has accepted the input's structure. */
 export function validateSeedSemantics(seed: FilterSeed): readonly FilterSeedIssue[] {
@@ -64,7 +67,8 @@ export function validateSeedSemantics(seed: FilterSeed): readonly FilterSeedIssu
   });
 
   for (const id of COLLECTION_IDS) {
-    const expected = id === 'retro' ? 4 : id === 'portrait' || id === 'food' ? 2 : 3;
+    // 2026-12-15: scene and portrait each gained a black-and-white look.
+    const expected = FILTERS_PER_COLLECTION[id];
     if (counts[id] !== expected) {
       report('collection-filter-count', '/filters', `${id} 컬렉션에는 필터가 정확히 ${expected}개 필요합니다.`);
     }

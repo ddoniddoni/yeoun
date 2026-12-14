@@ -31,7 +31,7 @@ test('generates every curated look without promoting the seed or assets', () => 
   ]);
   expect(bundle.manifest.status).toBe('draft');
   expect(bundle.manifest.assets.every(asset => asset.status === 'draft')).toBe(true);
-  expect(new Set(bundle.manifest.assets.map(asset => asset.sha256)).size).toBe(18);
+  expect(new Set(bundle.manifest.assets.map(asset => asset.sha256)).size).toBe(20);
   expect(seed.filters.every(filter => filter.status === 'design-draft' && filter.lut === null)).toBe(true);
   expect(() => assertLutManifest(bundle.manifest, seed, seedHash)).not.toThrow();
 });

@@ -1,6 +1,20 @@
 # 개발 진행 기록
 
-## 현재 상태 — 2026-12-15 typecheck·Jest 첫 실행과 테스트 수정
+## 현재 상태 — 2026-12-15 흑백 필터 2종과 첫 실행 제스처 안내
+
+- 요청/준비: 사용자가 흑백 2종과 첫 실행 제스처 안내를 요청했다. PR #53 병합 후 clean develop `6436aac`에서 `feature/monochrome-gesture-hints`로 진행했다. 새 패키지·권한·네이티브 설정 변경은 없다.
+- 흑백 룩: `scene-noir`(느와르: 깊은 검정, 어둡게 가라앉은 하늘)와 `portrait-mono`(흑백 편지: 열린 그림자, 부드러운 회색의 인물). 둘 다 look `0.1.0-draft`, 기본 강도 100%(강도를 낮추면 원래 색이 섞여 '바랜 컬러'가 된다). 채도 0으로 모든 출력을 R=G=B로 만들고, `grade.hueLuma`로 흑백 필름의 색 필터 효과를 낸다(파랑 어둡게, 주황·피부 밝게). 느와르는 S자 톤 곡선, 흑백 편지는 검정 0.03·흰색 0.97로 살짝 뜬 낮은 대비. 색이 있는 질감(붉은 번짐·빛샘)은 기본으로 켜지 않았다. 기본 질감: 느와르 입자 0.35·비네팅 0.15·선명도 0.1, 흑백 편지 입자 0.12·빛 번짐 0.08·비네팅 0.06·부드러움 0.12.
+- 1차 초안에서 흑백 편지에 노출 +0.05EV를 줬더니 가장 밝은 영역이 잘려 회색 단계가 평평해졌다(직접 계산으로 발견). 노출을 0으로 두고 톤 곡선으로 밝혔다.
+- seed/계약: seed 19종, hash `c0c18fe0c135ff6ee402d8dbef1dcfe162d509764dffb2cf11e0571e20fed6f6`. 스키마 필터 수 17→19, 컬렉션별 개수 scene 3→4·portrait 2→3(`FILTERS_PER_COLLECTION`). 기존 17종 LUT는 경로·SHA-256이 이전 catalog(`56bbe40a…`)와 바이트 동일해 보존 catalog 추가가 필요 없다. bundledLuts·recipeCatalog·테스트의 catalog 경로를 새 hash로 바꿨다.
+- 앱: 목록 끝에 두 룩, 선택창에 '흑백' 그룹 추가(선택 가능 16종). 테마 색은 회색 잉크/종이 톤. 식별 그림 2개(느와르: 어두운 판 위 가로등, 흑백 편지: 흑백 사진이 든 편지 봉투)와 예시 사진 2장 추가. 아이콘 내보내기 때 바뀐 기존 PNG 1개(retro-rose, 재렌더 차이)는 되돌렸고 기존 예시 사진 18장은 바이트 동일했다. 검토용 그림판 높이가 행 수를 따르도록 고쳤다.
+- 제스처 안내: 카메라가 준비되면 처음 한 번 미리보기 가운데에 카드를 띄운다. "좌우로 밀면 필터가 바뀌어요 / 두 손가락으로 벌리면 확대돼요(줌 가능 렌즈만) / 탭하면 그 자리에 초점을 맞춰요"와 좌우로 움직이는 손끝 모션. '알겠어요'를 누르거나 스와이프·핀치를 한 번이라도 하면 끝나고 `app_settings`의 `gesture-hints`에 저장한다(DB 스키마 변경 없음). 읽기 실패 시에는 보여주지 않고, 저장 실패 시에는 이번 실행에서만 끝난다. 화면 낭독기 사용 중에는 보이지 않는다(낭독기에서 좌우 쓸기는 항목 이동이라 안내가 틀린 말이 된다). 동작 줄이기에서는 모션 생략. 촬영·처리 중, 패널·결과 화면, 원본 비교, 타이머 중에는 숨긴다.
+- 변경 파일: spec/filters.seed.json, spec/filters.schema.json, src/domain/filters/validateSeedSemantics.ts, cameraSettings.ts, src/domain/settings/gestureHints.ts(신규), src/storage/gestureHintRepository.ts(신규), src/storage/recipeCatalog.ts, src/rendering/assets/bundledLuts.ts, src/screens/GestureHint.tsx(신규), M0CameraScreen.tsx, FilterSwatch.tsx, FilterThumbnail.tsx, cameraTheme.ts, assets/lut-drafts/…/c0c18fe0…(신규 catalog 20 PNG + 20 .lut + manifest), assets/filter-icons(artwork.mjs, PNG 2, README), assets/filter-previews(PNG 2, manifest, README), scripts/generate-filter-icons.mjs, 테스트 7개(colorReference, filterSeed, lutManifest, gestureHints 신규, lutAssets, lutLoader, bundledLutLoader), 문서 5개.
+- 실제 명령과 결과: `node scripts/validate-filter-seed.mjs`(6개 컬렉션, 19개 필터), `node scripts/generate-luts.mjs`(identity + 19종), 계산 확인(무작위 4,000색 채널 차 0, 회색 단계 단조 증가, 하늘 0.569→느와르 0.343, 피부 0.683→0.793), `render-filter-review.mjs`로 풍경·인물2·야간·음식 5장 렌더 후 4장 비교판을 직접 확인, `generate-filter-icons.mjs`, 예시 사진 렌더·`export-filter-previews.mjs`. `npm run typecheck`: 오류 12개(기존과 동일, `src/` 0개). `npm test -- --runInBand`: 53 suites 중 8 실패, 566 tests 중 36 실패 / 530 통과. 실패는 기존 34개와 같은 목록에 `lutSampling`의 새 두 룩 이름 2개가 같은 원인(beforeAll 5초 초과)으로 더해진 것이다. `npx jest tests/integration/lutSampling.test.ts --testTimeout=120000`으로 따로 실행하면 21개 모두 통과(새 LUT PNG가 계산식과 모든 격자점에서 일치). lint는 요청 범위 밖이라 NOT_RUN.
+- 관찰: 아주 어두운 피부의 인물은 느와르에서 꽤 어둡게 가라앉는다. 흑백 편지가 더 열려 있다. 기기 확인 후 느와르의 그림자 곡선을 조정할 수 있다.
+- **NOT_RUN:** 기기 실행 전부, lint, JS/native 빌드. 미확인: 실기기 미리보기와 저장본의 흑백 일치, 안내 카드의 위치·글자 크기·다크 모드, 스와이프 중 카드 위에서 시작한 제스처.
+- 다음: 재빌드 후 PR #47~#54 기기 확인. 흑백 2종 색감 승인. 기존 Jest 실패(대부분 시간 제한)를 정리할지 결정.
+
+## 이전 기록 — 2026-12-15 typecheck·Jest 첫 실행과 테스트 수정
 
 - 요청: 사용자가 typecheck와 Jest 실행을 요청했다(2026-10-27의 검사 보류 지시 중 이 두 가지를 해제). lint, 검증 CLI, JS/native 빌드는 요청되지 않아 계속 **NOT_RUN**이다.
 - 실행 환경: Node v26.4.0, develop `490a4cb`(PR #47~#52 병합 상태). 비교 기준은 이번 고도화 작업 직전 커밋 `9df7c5b`(PR #46 병합)를 임시 worktree에 꺼내 같은 node_modules로 실행했다.

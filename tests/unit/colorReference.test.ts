@@ -4,7 +4,7 @@ import { createFilterSeedValidator } from '../../scripts/lib/filterSeed';
 import type { FilterAuthoring, Rgb, ToneCurve } from '../../src/domain/filters/types';
 import { createAuthoringTransform } from '../../src/rendering/reference/authoring';
 import {
-  hsvToRgb, linearToSrgbChannel, rgbToHsv, smoothstep, srgbToLinearChannel, wrapHue,
+  encodedLuma, hsvToRgb, linearToSrgbChannel, rgbToHsv, smoothstep, srgbToLinearChannel, wrapHue,
   type Hsv,
 } from '../../src/rendering/reference/color';
 import { createToneCurve } from '../../src/rendering/reference/toneCurve';
@@ -333,4 +333,28 @@ test.each([
   { lumaSaturation: { shadows: 2.1, highlights: 1 } }, { vibrance: -1.1 }, { density: NaN },
 ] satisfies FilterAuthoring['grade'][])('rejects an out-of-range grade without coercion: %j', grade => {
   expect(() => createAuthoringTransform(definition({ grade }))).toThrow(RangeError);
+});
+
+// 2026-12-15: black-and-white looks. Every output is grey; hue only decides how light that grey is.
+test.each(['scene-noir', 'portrait-mono'])('%s renders every colour as a neutral grey on a strictly rising ramp', id => {
+  const result = createFilterSeedValidator(schema)(seed);
+  if (!result.ok) throw new Error('Invalid authoring seed');
+  const transform = createAuthoringTransform(result.data.filters.find(item => item.id === id)!.authoring);
+  for (let r = 0; r <= 1; r += 0.125) for (let g = 0; g <= 1; g += 0.125) for (let b = 0; b <= 1; b += 0.125) {
+    const output = transform([r, g, b]);
+    expect(output[0]).toBe(output[1]);
+    expect(output[1]).toBe(output[2]);
+  }
+  let previous = -1;
+  for (let step = 0; step <= 100; step += 1) {
+    const output = transform([step / 100, step / 100, step / 100])[0];
+    expect(output).toBeGreaterThan(previous);
+    previous = output;
+  }
+  expect(transform([0, 0, 0])[0]).toBeLessThan(0.05);
+  expect(transform([1, 1, 1])[0]).toBeGreaterThan(0.95);
+  // Like a warm lens filter on mono film: a blue sky prints darker than a lighter-than-it skin tone.
+  const sky = transform([0.35, 0.6, 0.9])[0], skin = transform([0.85, 0.65, 0.52])[0];
+  expect(sky).toBeLessThan(encodedLuma([0.35, 0.6, 0.9]));
+  expect(skin).toBeGreaterThan(encodedLuma([0.85, 0.65, 0.52]));
 });

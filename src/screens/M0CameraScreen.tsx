@@ -27,6 +27,9 @@ import { CameraAction, FrameCorners, IconButton, ShutterButton } from './CameraC
 import { BrandMark } from './BrandMark';
 import { CameraIcon } from './CameraIcon';
 import { CaptureFlash, Countdown, FilterToast } from './CameraFeedback';
+import { GestureHint } from './GestureHint';
+import { GestureHintStore } from '../domain/settings/gestureHints';
+import { gestureHintRepository } from '../storage/gestureHintRepository';
 import { CameraResultScreen } from './CameraResultScreen';
 import { CameraAssistControls, CameraGrid } from './CameraAssistControls';
 import { CameraMeteringControls, FocusTarget } from './CameraMeteringControls';
@@ -81,6 +84,10 @@ export function M0CameraScreen({ restored }: { restored?: RestoredCapture }) {
   const [meteringState, setMeteringState] = useState<MeteringState>({ deviceId: '', ready: false, busy: false });
   const metering: MeteringState = meteringState.deviceId === device?.id ? meteringState
     : { deviceId: device?.id ?? '', ready: false, busy: false };
+  // First-run gesture card; using a gesture counts as having seen it.
+  const [hints] = useState(() => new GestureHintStore(gestureHintRepository));
+  const hintState = useSyncExternalStore(hints.subscribe, hints.getSnapshot, hints.getSnapshot);
+  useEffect(() => { void hints.load(); }, [hints]);
   const [zoomState, setZoomState] = useState<ZoomState>({ deviceId: '', value: 1 });
   const zoom: ZoomState = zoomState.deviceId === device?.id ? zoomState : { deviceId: device?.id ?? '', value: 1 };
   // Self-timer: chosen for this session only; `countdown` is the seconds left while it runs.
@@ -164,6 +171,7 @@ export function M0CameraScreen({ restored }: { restored?: RestoredCapture }) {
     const next = adjacentFilterId(settings.filterId, direction);
     if (!swipeEnabled || !next) return;
     selectFilter(next);
+    void hints.dismiss();
     AccessibilityInfo.announceForAccessibility(CAMERA_FILTERS.find(filter => filter.id === next)?.name ?? '');
   } };
   // Two fingers on the viewfinder zoom; the same responder owns both gestures so they cannot fight.
@@ -182,6 +190,7 @@ export function M0CameraScreen({ restored }: { restored?: RestoredCapture }) {
       const distance = touchDistance(first, second);
       // The start is taken again whenever the second finger returns, so zoom never jumps.
       const start = gesture.current.start ??= { distance, zoom: pinch.current.value };
+      if (!gesture.current.pinched) void hints.dismiss();
       gesture.current.pinched = true;
       preview.current?.zoom(pinchZoom(start.zoom, start.distance, distance));
     },
@@ -306,6 +315,9 @@ export function M0CameraScreen({ restored }: { restored?: RestoredCapture }) {
                   y: event.nativeEvent.locationY / (previewWidth * 4 / 3) }); }} />
               <FocusTarget state={metering} />
               <FilterToast id={settings.filterId} />
+              <GestureHint zoom={!!zoom.range} onDismiss={() => { void hints.dismiss(); }}
+                visible={hintState === 'pending' && ready && filterReady && foreground && !controlsHidden &&
+                  state.phase === 'idle' && countdown === undefined && !comparison.active} />
               <CaptureFlash active={state.phase === 'capturing'} />
               <Countdown seconds={countdown} />
               <View pointerEvents="none" style={styles.frameLabel}>

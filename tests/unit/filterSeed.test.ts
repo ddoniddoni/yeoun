@@ -20,7 +20,7 @@ test('the seventeen authoring drafts are accepted without becoming renderable as
   const result = validate(seed);
   expect(result.ok).toBe(true);
   if (!result.ok) throw new Error('Expected a valid authoring seed');
-  expect(result.data.filters).toHaveLength(17);
+  expect(result.data.filters).toHaveLength(19);
   expect(result.data.filters.every(filter => filter.status === 'design-draft' && filter.lut === null)).toBe(true);
 });
 

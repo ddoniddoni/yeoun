@@ -33,6 +33,9 @@ const lightFilters: Record<CameraFilterId, { collection: string; color: string; 
   'retro-digital': { collection: '디카', color: '#566F91', wash: '#E7EEF9' },
   'retro-rose': { collection: '도시', color: '#AA496B', wash: '#FBE4EE' },
   'retro-travel': { collection: '도시', color: '#35788C', wash: '#E1F2F7' },
+  // Monochrome looks get ink and paper greys, never a hue they do not have.
+  'scene-noir': { collection: '흑백', color: '#3E3A37', wash: '#EBE9E6' },
+  'portrait-mono': { collection: '흑백', color: '#6A6561', wash: '#F2F0EE' },
 };
 
 const darkColors: Record<CameraFilterId, { color: string; wash: string }> = {
@@ -54,6 +57,8 @@ const darkColors: Record<CameraFilterId, { color: string; wash: string }> = {
   'retro-digital': { color: '#ADC5E7', wash: '#283341' },
   'retro-rose': { color: '#E8ADC4', wash: '#3E2933' },
   'retro-travel': { color: '#9BD0DE', wash: '#243740' },
+  'scene-noir': { color: '#ECE8E3', wash: '#2E2C2A' },
+  'portrait-mono': { color: '#CBC6C0', wash: '#363432' },
 };
 const darkFilters = Object.fromEntries(Object.entries(lightFilters).map(([id, value]) => [id,
   { ...value, ...darkColors[id as CameraFilterId] },

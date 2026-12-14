@@ -1,5 +1,13 @@
 # 02. 필터와 렌더링 계약
 
+## 2026-12-15 흑백 2종 (현재 catalog)
+
+seed hash `c0c18fe0c135ff6ee402d8dbef1dcfe162d509764dffb2cf11e0571e20fed6f6`, 19종. 스키마 `filters` 개수 17→19, 컬렉션별 개수 light 3·time 3·scene 4·retro 4·portrait 3·food 2(`FILTERS_PER_COLLECTION`). 기존 17종과 identity의 LUT 경로·SHA-256은 이전 catalog `56bbe40a…`와 같아 lookVersion과 보존 catalog는 바뀌지 않는다.
+
+1. `scene-noir`, `portrait-mono`: `saturation = 0`, 틴트 0, hue band 없음. 출력은 `encodedLuma(adjusted)`의 R=G=B다. `grade.hueLuma`가 채도를 없애기 전 색상별 V를 바꾸므로 흑백 필름의 색 필터처럼 동작한다(느와르: 215° -0.4, 25° +0.12, 110° -0.1 / 흑백 편지: 25° +0.1, 215° -0.12).
+2. 무채색 축 계약(R=G=B 유지)을 그대로 만족한다. 단, 따뜻한 갈색 샘플의 R>G>B 검사는 색이 없는 룩에 적용하지 않고 대신 '모든 출력이 회색, 회색 단계 단조 증가, 하늘이 원래 밝기보다 어둡고 피부가 밝다'를 검사한다.
+3. 기본 강도 100%. 공간 효과 중 입자·비네팅·빛 번짐·선명도·부드러움은 채널에 같게 작용해 흑백을 유지한다. 붉은 번짐·빛샘은 색을 더하므로 기본값 0이다. 사용자가 켜거나 온도 보정을 쓰면 색이 생긴다.
+
 ## 2026-12-15 보정 4종 (현재 계약, 공간 효과에 추가)
 
 `TONE_ADJUSTMENTS = brightness, contrast, saturation, warmth`. 각 -1~1, 기본 0. uniform 순서는 `… aberration, frame, brightness, contrast, saturation, warmth, dateStamp, stampDate`다.

@@ -5,6 +5,7 @@ import { CAMERA_FILTERS } from '../domain/filters/cameraSettings';
 import { editRecovery } from '../platform/storage/editRecovery';
 import { clearPreviousSession } from '../platform/files/drafts';
 import { clearExpiredSharedPhotos } from '../platform/files/sharedPhotos';
+import { BrandMark } from './BrandMark';
 import { CameraAction } from './CameraControls';
 import { CameraIcon } from './CameraIcon';
 import { FilterFavoritesProvider } from './FilterFavorites';
@@ -64,7 +65,7 @@ export function EditRecoveryGate() {
   const palette = record ? theme.filters[record.snapshot.settings.filterId] : undefined;
   const loading = state.phase === 'loading';
   return <ScrollView contentContainerStyle={styles.page}>
-    <Text style={styles.brand}>여운<Text style={styles.brandDot}> ·</Text></Text>
+    <View style={styles.brand}><BrandMark arrive /></View>
     <View style={[styles.memento, { backgroundColor: palette?.wash ?? theme.accentSoft }]}>
       {loading || busy ? <ActivityIndicator color={theme.accent} /> : <CameraIcon name="album" size={48} color={palette?.color ?? theme.accent} />}
     </View>
@@ -84,8 +85,7 @@ export function EditRecoveryGate() {
 }
 const useStyles = createThemedStyles(theme => StyleSheet.create({
   page: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', padding: 28, gap: 16, backgroundColor: theme.background },
-  brand: { color: theme.text, fontSize: 25, fontWeight: '700', letterSpacing: -1, marginBottom: 16 },
-  brandDot: { color: theme.shutter },
+  brand: { flexDirection: 'row', marginBottom: 16 },
   memento: { width: 120, height: 144, borderRadius: 24, alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
   title: { color: theme.text, fontSize: 24, fontWeight: '600', textAlign: 'center' },
   description: { color: theme.secondary, fontSize: 15, lineHeight: 24, textAlign: 'center' },

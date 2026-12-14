@@ -1,5 +1,5 @@
 import type { Rgb } from '../../domain/filters/types';
-import type { RetroControls } from '../../domain/filters/retroControls';
+import type { RetroControls, ToneControls } from '../../domain/filters/retroControls';
 import { assertGrainSeed } from '../../domain/filters/grainSeed';
 import { assertRange, assertRgbRange, clamp01, encodedLuma, smoothstep } from './color';
 
@@ -35,6 +35,31 @@ export function halationLinear(center: Rgb, blurredBright: Rgb, amount: number):
   const edge = Math.max(0, encodedLuma(blurredBright) - luminance * smoothstep(0.65, 0.95, luminance));
   return [clamp01(center[0] + edge * amount * 0.9), clamp01(center[1] + edge * amount * 0.14),
     clamp01(center[2] + edge * amount * 0.025)];
+}
+
+/** Linear-light part of the tone corrections. Mirrors toneLinear. */
+export function toneLinear(input: Rgb, tone: Pick<ToneControls, 'brightness' | 'warmth'>): Rgb {
+  assertRgbRange(input); assertRange(tone.brightness, -1, 1, 'Brightness'); assertRange(tone.warmth, -1, 1, 'Warmth');
+  if (tone.brightness === 0 && tone.warmth === 0) return [...input];
+  const gains = [1 + 0.1 * tone.warmth, 1, 1 - 0.1 * tone.warmth] as const;
+  const scale = 2 ** (0.7 * tone.brightness) / (gains[0] * 0.2126 + gains[1] * 0.7152 + gains[2] * 0.0722);
+  return [clamp01(input[0] * gains[0] * scale), clamp01(input[1] * gains[1] * scale), clamp01(input[2] * gains[2] * scale)];
+}
+
+/** Encoded part of the tone corrections. Mirrors toneEncoded. */
+export function toneEncoded(input: Rgb, tone: Pick<ToneControls, 'contrast' | 'saturation'>): Rgb {
+  assertRgbRange(input); assertRange(tone.contrast, -1, 1, 'Contrast'); assertRange(tone.saturation, -1, 1, 'Saturation');
+  let color: Rgb = [...input];
+  if (tone.contrast !== 0) {
+    const pivot = (v: number) => clamp01((v - 0.5) * (1 + 0.5 * tone.contrast) + 0.5);
+    color = [pivot(color[0]), pivot(color[1]), pivot(color[2])];
+  }
+  if (tone.saturation !== 0) {
+    const y = encodedLuma(color);
+    const mix = (v: number) => clamp01(y + (v - y) * (1 + tone.saturation));
+    color = [mix(color[0]), mix(color[1]), mix(color[2])];
+  }
+  return color;
 }
 
 /** Where red is read from, in oriented crop pixels; blue uses the mirrored point. Mirrors fringeLook. */

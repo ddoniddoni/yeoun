@@ -3,6 +3,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, Switch, Text, View } from 'r
 import { CameraMemoryStore } from '../domain/filters/cameraMemoryStore';
 import { cameraMemoryRepository } from '../storage/cameraMemoryRepository';
 import { recipeFingerprint } from '../storage/recipeCatalog';
+import { BrandMark } from './BrandMark';
 import { CameraAction } from './CameraControls';
 import { useCameraTheme, createThemedStyles } from './ThemeProvider';
 
@@ -25,7 +26,7 @@ function CameraMemoryGate({ children }: { children: ReactNode }) {
   if (startup === 'ready') return children;
   const loading = startup === 'loading';
   return <ScrollView contentContainerStyle={styles.startup}>
-    <Text style={styles.brand}>여운<Text style={styles.dot}> ·</Text></Text>
+    <View style={styles.brand}><BrandMark /></View>
     {loading ? <ActivityIndicator color={theme.accent} /> : null}
     <Text accessibilityRole="header" style={styles.title}>{loading ? '마지막 색감을 불러오고 있어요' : '촬영 설정을 불러오지 못했어요'}</Text>
     <Text style={styles.description}>{loading ? '잠시만 기다려 주세요.'
@@ -64,8 +65,7 @@ export function CameraMemoryControls({ disabled }: { disabled: boolean }) {
 }
 const useStyles = createThemedStyles(theme => StyleSheet.create({
   startup: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', padding: 28, gap: 16, backgroundColor: theme.background },
-  brand: { color: theme.text, fontSize: 25, fontWeight: '700', letterSpacing: -1, marginBottom: 16 },
-  dot: { color: theme.shutter },
+  brand: { flexDirection: 'row', marginBottom: 16 },
   title: { color: theme.text, fontSize: 24, fontWeight: '600', textAlign: 'center' },
   description: { color: theme.secondary, fontSize: 15, lineHeight: 24, textAlign: 'center' },
   actions: { alignSelf: 'stretch', gap: 12, marginTop: 16, maxWidth: 480, width: '100%' },

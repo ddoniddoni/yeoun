@@ -1,6 +1,6 @@
 import { CAMERA_COLLECTIONS, CAMERA_FILTERS, RETIRED_FILTER_IDS, SELECTABLE_FILTERS, cameraSettings, cameraSettingsKey, copyCameraSettings } from '../../src/domain/filters/cameraSettings';
 import { NO_RETRO, RETRO_AMOUNTS, assertStampDate, hasSpatialEffects, localStampDate } from '../../src/domain/filters/retroControls';
-import { aberrationOffset, applyRetroSample, frameCoverage, halationLinear, retroHash, sharpenLinear, softenLinear } from '../../src/rendering/reference/retro';
+import { aberrationOffset, applyRetroSample, frameCoverage, halationLinear, retroHash, sharpenLinear, softenLinear, toneEncoded, toneLinear } from '../../src/rendering/reference/retro';
 
 test('each selectable look has one collection; new looks have distinct defaults without surprise overlays', () => {
   const ids = CAMERA_COLLECTIONS.flatMap(collection => collection.ids);
@@ -85,4 +85,20 @@ test('aberration grows from the centre and the frame is an opaque border of up t
   expect(frameCoverage(40, 800, 1200, 1600, 0.5)).toBe(0);
   expect(() => frameCoverage(0, 0, 1200, 1600, 1.1)).toThrow();
   expect(() => aberrationOffset(0, 0, 0, 1600, 0.5)).toThrow();
+});
+
+test('tone corrections leave neutrals neutral except warmth, and are the identity at 0', () => {
+  const rgb = [0.2, 0.4, 0.6] as const, grey = [0.4, 0.4, 0.4] as const;
+  expect(toneLinear([...rgb], { brightness: 0, warmth: 0 })).toEqual(rgb);
+  expect(toneEncoded([...rgb], { contrast: 0, saturation: 0 })).toEqual(rgb);
+  const brighter = toneLinear([...grey], { brightness: 1, warmth: 0 });
+  expect(brighter[0]).toBeCloseTo(0.4 * 2 ** 0.7); expect(brighter[0]).toBe(brighter[2]);
+  const warm = toneLinear([...grey], { brightness: 0, warmth: 1 });
+  expect(warm[0]).toBeGreaterThan(warm[1]); expect(warm[1]).toBeGreaterThan(warm[2]);
+  expect(warm[0] * 0.2126 + warm[1] * 0.7152 + warm[2] * 0.0722).toBeCloseTo(0.4);
+  expect(toneEncoded([...grey], { contrast: 1, saturation: 1 })[0]).toBeCloseTo(0.35);
+  expect(toneEncoded([0.5, 0.5, 0.5], { contrast: -1, saturation: -1 })).toEqual([0.5, 0.5, 0.5]);
+  const mono = toneEncoded([...rgb], { contrast: 0, saturation: -1 });
+  expect(mono[0]).toBeCloseTo(mono[1]); expect(mono[1]).toBeCloseTo(mono[2]);
+  expect(() => toneLinear([...rgb], { brightness: 1.1, warmth: 0 })).toThrow();
 });

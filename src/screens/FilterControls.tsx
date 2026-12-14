@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { EFFECT_LABELS } from '../domain/filters/effectSummary';
 import { CAMERA_COLLECTIONS, CAMERA_FILTERS, SELECTABLE_FILTERS, isRetiredFilter, type CameraFilterId, type CameraSettings } from '../domain/filters/cameraSettings';
-import type { RetroAmount } from '../domain/filters/retroControls';
+import { TONE_ADJUSTMENTS, type RetroAmount, type ToneAdjustment } from '../domain/filters/retroControls';
 import { CameraIcon, type CameraIconName } from './CameraIcon';
 import { IconButton } from './CameraControls';
 import { FilterThumbnail } from './FilterThumbnail';
@@ -155,9 +155,11 @@ export function FilterPickerPanel({ settings, disabled, onSelect, compact = fals
   </View>;
 }
 
-type EffectKey = 'intensity' | 'grain' | 'bloom' | RetroAmount;
+type EffectKey = 'intensity' | 'grain' | 'bloom' | RetroAmount | ToneAdjustment;
+const isTone = (key: EffectKey): key is ToneAdjustment => (TONE_ADJUSTMENTS as readonly string[]).includes(key);
 const EFFECT_ICONS: readonly (readonly [EffectKey, CameraIconName])[] = [
-  ['intensity', 'sliders'], ['grain', 'grain'], ['bloom', 'bloom'], ['softness', 'softness'], ['vignette', 'vignette'],
+  ['intensity', 'sliders'], ['brightness', 'sun'], ['contrast', 'vignette'], ['saturation', 'scene'], ['warmth', 'clock'],
+  ['grain', 'grain'], ['bloom', 'bloom'], ['softness', 'softness'], ['vignette', 'vignette'],
   ['halation', 'sun'], ['sharpness', 'focus'], ['digitalNoise', 'grid'], ['lightLeak', 'flash'], ['dust', 'grain'],
   ['aberration', 'compare'], ['frame', 'album'],
 ];
@@ -167,7 +169,7 @@ export function FilterAdjustmentPanel({ settings, disabled, onSelect, onRecipe, 
   settings: CameraSettings; disabled: boolean; imported?: boolean;
   onSelect(id: CameraFilterId): void; onIntensity(value: number): void;
   onRecipe(settings: CameraSettings): void;
-  onTexture(control: 'grain' | 'bloom' | RetroAmount, value: number): void;
+  onTexture(control: 'grain' | 'bloom' | RetroAmount | ToneAdjustment, value: number): void;
   onDateStamp(enabled: boolean): void; onReset(): void;
 }) {
   const theme = useCameraTheme();
@@ -188,7 +190,7 @@ export function FilterAdjustmentPanel({ settings, disabled, onSelect, onRecipe, 
           <Text numberOfLines={1} maxFontSizeMultiplier={1.4} style={[styles.effectName, effect === item.key && { color: accent }]}>{item.label}</Text>
         </Pressable>)}
       </ScrollView>
-      <EffectAmount label={activeEffect.label} value={settings[effect]} disabled={disabled} accent={accent}
+      <EffectAmount label={activeEffect.label} value={settings[effect]} signed={isTone(effect)} disabled={disabled} accent={accent}
         onChange={value => effect === 'intensity' ? onIntensity(value) : onTexture(effect, value)} />
       <View style={styles.footer}>
         <CameraIcon name="calendar" size={20} color={settings.dateStamp ? accent : theme.secondary} />
@@ -206,31 +208,38 @@ export function FilterAdjustmentPanel({ settings, disabled, onSelect, onRecipe, 
   </View>;
 }
 
-function EffectAmount({ label, value, disabled, accent, onChange }: {
+function EffectAmount({ label, value, signed = false, disabled, accent, onChange }: {
   label: string; value: number; disabled: boolean; accent: string; onChange(value: number): void;
+  /** -100..100 around a centre of 0 instead of 0..100. */
+  signed?: boolean;
 }) {
   const styles = useStyles();
   const percent = Math.round(value * 100);
+  const min = signed ? -100 : 0;
   const change = (delta: number) => {
-    if (!disabled) onChange(Math.max(0, Math.min(100, percent + delta)) / 100);
+    if (!disabled) onChange(Math.max(min, Math.min(100, percent + delta)) / 100);
   };
+  const shown = signed && percent > 0 ? `+${percent}` : `${percent}`;
+  // A signed value fills from the centre towards its side.
+  const fill = signed ? { left: `${Math.min(50, 50 + percent / 2)}%` as const, width: `${Math.abs(percent) / 2}%` as const }
+    : { left: '0%' as const, width: `${percent}%` as const };
   return <View style={styles.amount}>
     <View style={styles.amountHeading}><Text style={styles.amountLabel}>{label}</Text>
-      <Text style={[styles.amountValue, { color: accent }]}>{percent}<Text style={styles.unit}> %</Text></Text></View>
+      <Text style={[styles.amountValue, { color: accent }]}>{shown}{signed ? null : <Text style={styles.unit}> %</Text>}</Text></View>
     <View style={styles.amountRow}>
-      <IconButton icon="minus" label={`${label} 10% 낮추기`} disabled={disabled || percent === 0} onPress={() => change(-10)} />
+      <IconButton icon="minus" label={`${label} 10 낮추기`} disabled={disabled || percent === min} onPress={() => change(-10)} />
       <View accessible accessibilityRole="adjustable" accessibilityLabel={label}
-        accessibilityValue={{ min: 0, max: 100, now: percent, text: `${percent}%` }} accessibilityState={{ disabled }}
-        accessibilityActions={[{ name: 'increment', label: '10% 높이기' }, { name: 'decrement', label: '10% 낮추기' }]}
+        accessibilityValue={{ min, max: 100, now: percent, text: signed ? shown : `${percent}%` }} accessibilityState={{ disabled }}
+        accessibilityActions={[{ name: 'increment', label: '10 높이기' }, { name: 'decrement', label: '10 낮추기' }]}
         onAccessibilityAction={event => {
           if (event.nativeEvent.actionName === 'increment') change(10);
           if (event.nativeEvent.actionName === 'decrement') change(-10);
         }} style={styles.meter}>
-        <View style={styles.track}><View style={[styles.fill, { width: `${percent}%`, backgroundColor: accent }]} /></View>
+        <View style={styles.track}><View style={[styles.fill, fill, { backgroundColor: accent }]} /></View>
         <View style={styles.ticks}>{[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(tick => <View key={tick}
           style={[styles.tick, tick % 5 === 0 && styles.majorTick]} />)}</View>
       </View>
-      <IconButton icon="plus" label={`${label} 10% 높이기`} disabled={disabled || percent === 100} onPress={() => change(10)} />
+      <IconButton icon="plus" label={`${label} 10 높이기`} disabled={disabled || percent === 100} onPress={() => change(10)} />
     </View>
   </View>;
 }
@@ -272,7 +281,7 @@ const useStyles = createThemedStyles(theme => StyleSheet.create({
   amountHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, minHeight: 32 },
   amountLabel: { color: theme.text, fontSize: 14, fontWeight: '500' }, amountValue: { fontFamily: theme.mono, fontSize: 22, fontVariant: ['tabular-nums'] },
   amountRow: { flexDirection: 'row', alignItems: 'center', gap: 4 }, meter: { flex: 1, minHeight: 48, justifyContent: 'center', gap: 8 },
-  track: { height: 4, backgroundColor: theme.line, borderRadius: 2 }, fill: { height: 4, borderRadius: 2 },
+  track: { height: 4, backgroundColor: theme.line, borderRadius: 2 }, fill: { position: 'absolute', height: 4, borderRadius: 2 },
   ticks: { flexDirection: 'row', justifyContent: 'space-between' }, tick: { width: 1, height: 3, backgroundColor: theme.line },
   majorTick: { height: 6, backgroundColor: theme.secondary },
   footer: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48 },

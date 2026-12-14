@@ -6,6 +6,8 @@ import type { CameraFilterId } from '../domain/filters/cameraSettings';
 const shared = {
   photoMatte: '#191919', onPhoto: '#FFFFFF', photoOverlay: 'rgba(20,20,20,0.72)',
   focus: '#FFE0A3', shutter: '#EB816D', onShutter: '#302A28',
+  // Brand: the coral point is `shutter`; this is the peach afterimage behind it, as in the app icon.
+  afterglow: '#F6C3A9',
   paper: '#FFFFFF', paperLine: '#E6D8CE', paperAccent: '#B84435', onPaperAccent: '#FFFFFF',
   controlRadius: 12, panelRadius: 24,
   mono: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),

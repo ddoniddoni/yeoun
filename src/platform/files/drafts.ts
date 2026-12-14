@@ -10,6 +10,12 @@ export async function removeFile(uri: string) {
   try { const file = new File(uri); if (file.exists) file.delete(); }
   catch { console.warn('M0 temporary file cleanup failed; clear app cache if needed.'); }
 }
+/** Removes one photo's working folder: its source, filtered and comparison files. */
+export async function removeDraftDirectory(id: string) {
+  if (!/^[\w-]+$/.test(id)) throw new Error('Invalid draft id');
+  try { const directory = new Directory(root, id); if (directory.exists) directory.delete(); }
+  catch { console.warn('M0 temporary folder cleanup failed; clear app cache if needed.'); }
+}
 // Working copies only. Persistent recovery and shared copies have independent roots.
 export function clearPreviousSession() {
   if (root.exists) root.delete();

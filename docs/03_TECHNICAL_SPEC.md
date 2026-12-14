@@ -1,5 +1,15 @@
 # 03. 기술 설계와 구현 계약
 
+## 2026-12-15 여러 장 일괄 적용 — 순서와 파일 소유권
+
+- `BatchApplier`(`src/domain/batch/batchApply.ts`)는 CaptureController와 독립된 앱 세션 객체다. 초안·결과 화면·편집 복구 기록을 만들지 않고, 사진마다 `준비 → 렌더 → 사진 앱 저장 → 작업 폴더 삭제 → picker 사본 삭제`를 한 장씩 순서대로 한다. 동시에 두 장을 디코딩하거나 렌더하지 않는다.
+- 선택: `pickLibraryPhotos(20)`이 expo-image-picker의 `allowsMultipleSelection`, `selectionLimit: 20`, `orderedSelection`으로 고른 순서를 받는다. 단일 가져오기와 같은 함수(`pickPhotos`)를 쓰며 picker 사본 검사·Android 늦은 결과 정리·active 대기도 같다. 새 권한·패키지 없음(iOS PHPicker, Android 사진 선택기).
+- 사진마다 새 snapshot id(`batch-…`), 새 grain seed, 날짜 도장 false(가져온 날짜는 촬영일이 아님)로 기존 `prepareLibraryPhoto`(1,200만 화소·긴 변 4,096px 제한)와 `exportPhoto`(full framing)를 그대로 쓴다. 색감은 시작할 때 한 번 동결한다(지금 색감 또는 내 색감 하나).
+- 저장 성공을 확인한 뒤에만 저장 개수를 올린다. 한 장의 준비·렌더·저장 실패는 실패로 세고 다음 장을 계속한다. 저장 권한 거부는 이후 장도 같은 이유로 실패하므로 즉시 멈추고 이유를 보여 준다.
+- 파일: 작업 파일은 `cache/yeoun-m0/<id>/`이고 장마다 `removeDraftDirectory(id)`로 지운다(다음 실행의 `clearPreviousSession`도 정리). picker 사본은 처리한 장은 바로, 처리하지 않은 장(멈춤·앱 이탈·권한 거부·한도 초과)은 끝날 때 모두 지운다. 앨범 원본은 지우거나 바꾸지 않는다.
+- 카메라: 일괄 적용 중에는 `active=false`로 카메라를 멈추고 `CameraPauseGate`로 실제 정지를 기다린 뒤 디코딩한다. 장마다 시작 전에 앱이 foreground인지 확인하고, 아니면 멈춘다(배경 GPU 작업 금지). 멈추기·시트 닫기·안드로이드 뒤로가기는 진행 중인 장을 마친 뒤 멈춘다.
+- **미검증:** 20장 선택 시 iOS picker 복사 시간과 cache 사용량(최대 20장 원본 사본이 동시에 존재), 연속 12MP 렌더의 메모리·발열, 진행 중 화면 잠금. NOT_RUN.
+
 ## 2026-12-15 필름 롤과 현상 — 저장소와 소유권
 
 - 파일: 로컬 YeounPhotoImport 모듈에 `RollFiles.swift/kt`를 추가했다. iOS Application Support/yeoun-rolls(isExcludedFromBackup), Android noBackupFilesDir/yeoun-rolls. 복구 journal(yeoun-recovery)·작업 cache·공유 cache와 분리된다. 함수: `rollDirectoryAsync`, `keepRollFileAsync(uri, name)`(작업 cache의 `filtered(-n).jpg`만 받아 SHA-256 검증 복사, 이름은 `shot-<uuid>.jpg`), `pruneRollFilesAsync(keep)`. 복사·검증은 RecoveryFiles의 `working`/`copy`를 공유한다. 사진 바이트는 JS로 넘어오지 않는다. **네이티브 재빌드가 필요하다.**

@@ -17,9 +17,17 @@ export function RecipesProvider({ children }: { children: ReactNode }) {
   return <RecipesContext.Provider value={store}>{children}</RecipesContext.Provider>;
 }
 type Editor = { kind: 'create' } | { kind: 'rename'; id: string };
-function settingsLabel(settings: CameraSettings): string {
+export function settingsLabel(settings: CameraSettings): string {
   const name = CAMERA_FILTERS.find(filter => filter.id === settings.filterId)?.name ?? '원본';
   return settings.filterId === 'original' ? name : `${name} · 강도 ${Math.round(settings.intensity * 100)}%`;
+}
+
+const EMPTY_RECIPES = Object.freeze({ items: Object.freeze([]) as readonly Recipe[], phase: 'loading' as const });
+const noop = () => () => undefined;
+/** My Looks as a read-only list, for screens that apply a look without editing the list. */
+export function useRecipeList(): readonly Recipe[] {
+  const store = useContext(RecipesContext);
+  return useSyncExternalStore(store?.subscribe ?? noop, store?.getSnapshot ?? (() => EMPTY_RECIPES), store?.getSnapshot ?? (() => EMPTY_RECIPES)).items;
 }
 
 export function RecipeControls({ settings, disabled, imported, onSelect }: {

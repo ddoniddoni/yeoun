@@ -28,8 +28,18 @@ async function waitUntilActive(): Promise<void> {
 }
 
 export async function pickLibraryPhoto(): Promise<SelectedPhoto | null> {
+  return (await pickPhotos(1))[0] ?? null;
+}
+
+/** Up to `limit` photos in the order they were selected; an empty list means the picker was cancelled. */
+export async function pickLibraryPhotos(limit: number): Promise<readonly SelectedPhoto[]> {
+  if (!Number.isSafeInteger(limit) || limit < 1) throw new Error('Invalid selection limit');
+  return pickPhotos(limit);
+}
+
+async function pickPhotos(limit: number): Promise<SelectedPhoto[]> {
   nativeImporter(); // Missing new native modules must not crash the camera at import time.
-  let selected: SelectedPhoto | undefined;
+  let selected: SelectedPhoto[] = [];
   try {
     const picker = await import('expo-image-picker');
     // A destroyed Android activity may leave a late picker result. It is not an
@@ -41,23 +51,26 @@ export async function pickLibraryPhoto(): Promise<SelectedPhoto | null> {
       }
     }
     await waitUntilActive();
+    const multiple = limit > 1;
     const result = await picker.launchImageLibraryAsync({
-      mediaTypes: ['images'], allowsMultipleSelection: false, allowsEditing: false, quality: 1,
+      mediaTypes: ['images'], allowsMultipleSelection: multiple, ...(multiple ? { selectionLimit: limit, orderedSelection: true } : {}),
+      allowsEditing: false, quality: 1,
       preferredAssetRepresentationMode: picker.UIImagePickerPreferredAssetRepresentationMode.Current,
       base64: false, exif: false, legacy: false,
     });
-    if (result.canceled) return null;
-    const asset = result.assets[0];
-    if (!asset) throw new Error('IMPORT_FILE');
-    selected = { uri: asset.uri };
-    if (asset.type && asset.type !== 'image' && asset.type !== 'livePhoto') throw new Error('IMPORT_FORMAT');
-    // The library picker returns an app-cache copy, not an album URI we own.
-    if (!isPickerCopy(selected.uri)) throw new Error('IMPORT_FILE');
+    if (result.canceled) return [];
+    // Track every returned copy first so a rejected one never strands the others.
+    selected = result.assets.map(asset => ({ uri: asset.uri }));
+    if (selected.length === 0 || selected.length > limit) throw new Error('IMPORT_FILE');
+    if (result.assets.some(asset => asset.type && asset.type !== 'image' && asset.type !== 'livePhoto')) throw new Error('IMPORT_FORMAT');
+    // The library picker returns app-cache copies, not album URIs we own.
+    if (selected.some(photo => !isPickerCopy(photo.uri))) throw new Error('IMPORT_FILE');
     await waitUntilActive();
     return selected;
   } catch {
-    if (selected) await releasePickedPhoto(selected);
-    throw new Error('사진 선택을 완료하지 못했어요. 기기에 내려받은 사진을 다시 골라 주세요.');
+    await Promise.all(selected.map(photo => releasePickedPhoto(photo)));
+    throw new Error(limit > 1 ? '사진 선택을 완료하지 못했어요. 기기에 내려받은 사진만 다시 골라 주세요.'
+      : '사진 선택을 완료하지 못했어요. 기기에 내려받은 사진을 다시 골라 주세요.');
   }
 }
 

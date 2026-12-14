@@ -13,10 +13,12 @@ import type { MeteringState } from '../domain/capture/meteringSession';
 import { nextZoomStop, pinchZoom, touchDistance, zoomLabel, type ZoomState } from '../domain/capture/zoom';
 import { capturePhoto } from '../platform/camera/capturePhoto';
 import { haptic } from '../platform/haptics';
-import { removeFile } from '../platform/files/drafts';
+import { removeDraftDirectory, removeFile } from '../platform/files/drafts';
 import { saveToGallery } from '../platform/media/gallery';
 import { sharePhoto } from '../platform/media/sharePhoto';
-import { pickLibraryPhoto, prepareLibraryPhoto, releasePickedPhoto } from '../platform/media/importPhoto';
+import { pickLibraryPhoto, pickLibraryPhotos, prepareLibraryPhoto, releasePickedPhoto } from '../platform/media/importPhoto';
+import { BatchApplier } from '../domain/batch/batchApply';
+import { BatchApplyPanel, batchSummary } from './BatchApply';
 import { CameraPauseGate } from '../platform/camera/pauseGate';
 import { exportOriginalComparison, exportPhoto } from '../rendering/adapters/exportPhoto';
 import { combineExposures } from '../rendering/adapters/doubleExposure';
@@ -60,7 +62,7 @@ export function M0CameraScreen({ restored }: { restored?: RestoredCapture }) {
   const { width, fontScale } = useWindowDimensions();
   // Width owns the 3:4 frame. Controls and messages must never shrink the camera.
   const [previewWidth, setPreviewWidth] = useState(width);
-  const [panel, setPanel] = useState<'camera' | 'filter' | 'picker' | 'rolls'>();
+  const [panel, setPanel] = useState<'camera' | 'filter' | 'picker' | 'rolls' | 'batch'>();
   const [position, setPosition] = useState<'front' | 'back'>('back');
   const device = useCameraDevice(position, { physicalDevices: ['wide-angle'] });
   const memoryStore = useCameraMemory();
@@ -147,7 +149,27 @@ export function M0CameraScreen({ restored }: { restored?: RestoredCapture }) {
     });
     return () => { sub.remove(); controller.close(); };
   }, [controller]);
-  const busy = !!state.sharing || !!state.resolvingSave || state.phase === 'picking' || state.phase === 'importing' || state.phase === 'capturing' || state.phase === 'rendering' || state.phase === 'saving-gallery';
+  // Several album photos, one after another, while the camera is released. Independent of the capture
+  // controller: nothing here becomes a draft, a result screen or a recovery record.
+  const [batch] = useState(() => new BatchApplier({
+    pick: async limit => { await pauseGate.wait(); return pickLibraryPhotos(limit); },
+    ready: () => pauseGate.wait(),
+    active: () => AppState.currentState === 'active',
+    prepare: prepareLibraryPhoto,
+    render: (draft, snapshot) => exportPhoto(draft, snapshot),
+    save: saveToGallery,
+    clear: removeDraftDirectory,
+    release: releasePickedPhoto,
+  }));
+  const batchState = useSyncExternalStore(batch.subscribe, batch.getSnapshot, batch.getSnapshot);
+  const batchActive = batchState.phase === 'picking' || batchState.phase === 'running';
+  useEffect(() => () => batch.cancel(), [batch]);
+  useEffect(() => {
+    if (batchState.phase !== 'done') return;
+    if (batchState.saved > 0) haptic('success');
+    AccessibilityInfo.announceForAccessibility(batchSummary(batchState));
+  }, [batchState]);
+  const busy = batchActive || !!state.sharing || !!state.resolvingSave || state.phase === 'picking' || state.phase === 'importing' || state.phase === 'capturing' || state.phase === 'rendering' || state.phase === 'saving-gallery';
   const importing = state.phase === 'picking' || state.phase === 'importing' || !!state.imported;
   const canCapture = ['idle', 'cancelled'].includes(state.phase);
   const resultOpen = !!state.output;
@@ -351,7 +373,7 @@ export function M0CameraScreen({ restored }: { restored?: RestoredCapture }) {
               {/* A device key would recreate the session while reusing its photo output (iOS teardown abort). */}
               <CameraPreview ref={preview} device={device} photoOutput={photoOutput}
                 controlsEnabled={!meteringDisabled} onMetering={setMeteringState}
-                active={foreground && !cameraError && !overlayOpen && !importing} settings={comparison.previewSettings} grainSeed={grainSeed}
+                active={foreground && !cameraError && !overlayOpen && !importing && !batchActive} settings={comparison.previewSettings} grainSeed={grainSeed}
                 square={square} filterRequestKey={filterRequestKey}
                 onFilterStatus={setFilterStatus} onReady={markReady} onStopped={markStopped}
                 onRunningChange={onRunningChange} onError={onCameraError} onInfo={setInfo} onZoom={setZoomState} />
@@ -519,8 +541,11 @@ export function M0CameraScreen({ restored }: { restored?: RestoredCapture }) {
             : rollMode ? `필름 롤 · ${rollLeft}장 남음 · 현상 전에는 사진이 보이지 않아요` : ' ')}
       </Text>
     </View>
-    {panel && !overlayOpen ? <CameraSheet title={panel === 'camera' ? '촬영 설정' : panel === 'picker' ? '필터' : panel === 'rolls' ? '필름 보관함' : '나의 색감'}
+    {panel && !overlayOpen ? <CameraSheet title={panel === 'camera' ? '촬영 설정' : panel === 'picker' ? '필터' : panel === 'rolls' ? '필름 보관함' : panel === 'batch' ? '여러 장에 적용' : '나의 색감'}
       previewVisible={panel === 'picker'} onClose={() => {
+      // Closing during a batch asks it to stop after the current photo; the sheet stays to show the result.
+      if (batch.running) { batch.cancel(); return; }
+      if (panel === 'batch') batch.reset();
       comparison.release(); setPanel(undefined);
     }}>
       {panel === 'camera' ? <>
@@ -541,7 +566,11 @@ export function M0CameraScreen({ restored }: { restored?: RestoredCapture }) {
           if (!__DEV__ || !foreground || discardPending.current || ['picking', 'importing', 'capturing', 'rendering', 'saving-gallery'].includes(controller.state.phase)) return;
           setPanel(undefined); setReady(false); setDiagnosticsOpen(true);
         }} /> : null}
-      </> : panel === 'rolls' ? <FilmRollPanel rolls={rollState.rolls} now={now} base={rollBase}
+      </> : panel === 'batch' ? <BatchApplyPanel settings={settings} state={batchState}
+        disabled={batchActive || importDisabled}
+        onStart={look => { if (!batch.running && !importDisabled && !discardPending.current) { setReady(false); void batch.run(look).finally(() => { setReady(false); setFilterRevision(value => value + 1); }); } }}
+        onStop={() => batch.cancel()} onAgain={() => batch.reset()} />
+      : panel === 'rolls' ? <FilmRollPanel rolls={rollState.rolls} now={now} base={rollBase}
         onReveal={roll => { haptic('success'); void rolls.reveal(roll.id).catch(() => undefined); }}
         onSave={async (roll, shot) => {
           if (!rollBase) throw new Error('ROLL_DIRECTORY');
@@ -571,6 +600,8 @@ export function M0CameraScreen({ restored }: { restored?: RestoredCapture }) {
           }} onDateStamp={dateStamp => {
             applySettings({ ...settings, dateStamp });
           }} onReset={() => selectFilter(settings.filterId)} />
+        <CameraAction icon="album" label="앨범 사진 여러 장에 적용" disabled={importDisabled}
+          onPress={() => { if (!importDisabled) { batch.reset(); setPanel('batch'); } }} />
         {settings.filterId === 'retro-digital' || settings.filterId === 'retro-film' ? <>
           <Text style={styles.info}>{settings.filterId === 'retro-digital'
             ? '부드러운 실내 빛에서 디카의 색감을 만나보세요.'

@@ -1,3 +1,4 @@
+import { hasColorGrade, type ColorGradeControls } from './colorGrade.ts';
 export const RETRO_AMOUNTS = ['vignette', 'halation', 'sharpness', 'softness', 'digitalNoise', 'lightLeak', 'dust', 'aberration', 'frame', 'instant'] as const;
 /** Added without a renderer version change: at 0 they leave every earlier setting's output untouched. */
 export const ADDED_AMOUNTS: readonly RetroAmount[] = ['aberration', 'frame', 'instant'];
@@ -30,10 +31,11 @@ export function assertStampDate(value: number): void {
   }
 }
 
-export function hasSpatialEffects(settings: RetroControls & ToneControls & { grain: number; bloom: number }): boolean {
+export function hasSpatialEffects(settings: RetroControls & ToneControls & ColorGradeControls & { grain: number; bloom: number }): boolean {
   'worklet';
   return settings.grain > 0 || settings.bloom > 0 || settings.dateStamp ||
     settings.vignette > 0 || settings.halation > 0 || settings.sharpness > 0 || settings.softness > 0 ||
     settings.digitalNoise > 0 || settings.lightLeak > 0 || settings.dust > 0 || settings.aberration > 0 || settings.frame > 0 || settings.instant > 0 ||
-    settings.brightness !== 0 || settings.contrast !== 0 || settings.saturation !== 0 || settings.warmth !== 0;
+    settings.brightness !== 0 || settings.contrast !== 0 || settings.saturation !== 0 || settings.warmth !== 0 ||
+    hasColorGrade(settings);
 }

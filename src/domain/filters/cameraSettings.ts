@@ -2,6 +2,7 @@ import filterSeed from '../../../spec/filters.seed.json';
 import type { RenderSettings } from './types';
 import { ADDED_AMOUNTS, NO_RETRO, NO_TONE, RETRO_AMOUNTS, TONE_ADJUSTMENTS, type RetroControls, type ToneControls } from './retroControls';
 import { isRetainedLook } from './retainedLooks';
+import { COLOR_GRADE_KEYS, NO_GRADE, copyColorGrade, type ColorGradeControls } from './colorGrade';
 
 export const CAMERA_RENDER_VERSION = 'lut-camera-0.6.0';
 export const CAMERA_FILTERS = [
@@ -45,7 +46,7 @@ export const CAMERA_COLLECTIONS: readonly { name: string; ids: readonly CameraFi
   { name: '야간', ids: ['scene-dawn', 'time-night'] },
   { name: '흑백', ids: ['scene-noir', 'portrait-mono'] },
 ];
-export type CameraSettings = RenderSettings & RetroControls & ToneControls & Readonly<{
+export type CameraSettings = RenderSettings & RetroControls & ToneControls & ColorGradeControls & Readonly<{
   filterId: CameraFilterId;
   rendererVersion: typeof CAMERA_RENDER_VERSION;
 }>;
@@ -75,6 +76,7 @@ export function copyCameraSettings(input: CameraSettings): CameraSettings {
     if ((input[control] as unknown) === null || !Number.isFinite(value) || value < -1 || value > 1) throw new Error('보정 값은 -100~100이어야 해요.');
     return [control, input.filterId === 'original' ? 0 : value];
   })) as ToneControls;
+  const grade = copyColorGrade(input, input.filterId === 'original');
   if (typeof input.dateStamp !== 'boolean') throw new Error('날짜 도장 설정이 올바르지 않아요.');
   const retro: RetroControls = input.filterId === 'original' ? NO_RETRO : {
     vignette: input.vignette, halation: input.halation, sharpness: input.sharpness, softness: input.softness,
@@ -83,18 +85,18 @@ export function copyCameraSettings(input: CameraSettings): CameraSettings {
   };
   return Object.freeze({ filterId: input.filterId, lookVersion: input.lookVersion,
     engineVersion: input.engineVersion, rendererVersion: input.rendererVersion,
-    ...retro, ...tone, intensity: input.filterId === 'original' ? 0 : input.intensity,
+    ...retro, ...tone, ...grade, intensity: input.filterId === 'original' ? 0 : input.intensity,
     grain: input.filterId === 'original' ? 0 : input.grain, bloom: input.filterId === 'original' ? 0 : input.bloom });
 }
 
 export function cameraSettings(filterId: CameraFilterId, intensity?: number): CameraSettings {
   const filter = filterSeed.filters.find(filter => filter.id === filterId);
   const defaults = filter?.defaults;
-  return copyCameraSettings({ ...NO_RETRO, ...NO_TONE, ...defaults, filterId, intensity: intensity ?? defaults?.intensity ?? 0.8,
+  return copyCameraSettings({ ...NO_RETRO, ...NO_TONE, ...NO_GRADE, ...defaults, filterId, intensity: intensity ?? defaults?.intensity ?? 0.8,
     grain: defaults?.grain ?? 0, bloom: defaults?.bloom ?? 0,
     lookVersion: filter?.lookVersion ?? '0.1.0-draft', engineVersion: 'lut-authoring-0.1.0', rendererVersion: CAMERA_RENDER_VERSION });
 }
 
 export function cameraSettingsKey(settings: CameraSettings): string {
-  return `${settings.rendererVersion}/${settings.engineVersion}/${settings.lookVersion}/${settings.filterId}/${settings.intensity}/${settings.grain}/${settings.bloom}/${RETRO_AMOUNTS.map(control => settings[control]).join('/')}/${TONE_ADJUSTMENTS.map(control => settings[control]).join('/')}/${settings.dateStamp}`;
+  return `${settings.rendererVersion}/${settings.engineVersion}/${settings.lookVersion}/${settings.filterId}/${settings.intensity}/${settings.grain}/${settings.bloom}/${RETRO_AMOUNTS.map(control => settings[control]).join('/')}/${TONE_ADJUSTMENTS.map(control => settings[control]).join('/')}/${settings.dateStamp}/${COLOR_GRADE_KEYS.map(key => settings[key]).join('/')}`;
 }

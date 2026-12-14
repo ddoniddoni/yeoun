@@ -566,6 +566,8 @@ export function M0CameraScreen({ restored }: { restored?: RestoredCapture }) {
             applySettings({ ...settings, intensity });
           }} onTexture={(control, value) => {
             applySettings({ ...settings, [control]: value });
+          }} onGrade={patch => {
+            applySettings({ ...settings, ...patch });
           }} onDateStamp={dateStamp => {
             applySettings({ ...settings, dateStamp });
           }} onReset={() => selectFilter(settings.filterId)} />

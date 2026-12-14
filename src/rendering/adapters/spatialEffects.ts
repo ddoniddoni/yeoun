@@ -2,6 +2,7 @@ import { FilterMode, MipmapMode, Skia, TileMode, type SkRuntimeEffect, type SkSh
 import type { CameraSettings } from '../../domain/filters/cameraSettings';
 import { assertGrainSeed } from '../../domain/filters/grainSeed';
 import { grainStyle } from '../../domain/filters/grainStyle';
+import { colorGradeUniforms } from '../../domain/filters/colorGrade';
 import { assertStampDate } from '../../domain/filters/retroControls';
 import { bloomGeometry, type SpatialGeometry } from '../reference/spatialGeometry';
 import { BLUR_SKSL, BRIGHT_SKSL, SPATIAL_SKSL } from '../shaders/spatial';
@@ -54,6 +55,7 @@ export function bindSpatialSource(resources: SpatialResources, source: SkShader,
     if (!Number.isFinite(value) || value < -1 || value > 1) throw new Error('Invalid tone adjustment');
   }
   if (settings.dateStamp) assertStampDate(stampDate);
+  const grade = colorGradeUniforms(settings);
   const small = bloomGeometry(geometry.width, geometry.height);
   let blurred = looked; // Unused child when both bloom and halation are off.
   if ((settings.bloom > 0 || settings.halation > 0) && settings.intensity > 0) {
@@ -73,6 +75,7 @@ export function bindSpatialSource(resources: SpatialResources, source: SkShader,
     settings.vignette, settings.halation, settings.sharpness, settings.softness, settings.digitalNoise,
     settings.lightLeak, settings.dust, settings.aberration, settings.frame, settings.instant,
     settings.brightness, settings.contrast, settings.saturation, settings.warmth, settings.dateStamp ? 1 : 0, stampDate,
+    ...grade,
   ], [source, looked, blurred]);
   owned.push(final); return final;
 }

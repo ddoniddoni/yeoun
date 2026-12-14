@@ -1,5 +1,6 @@
 import type { CameraSettings } from './cameraSettings';
 import { RETRO_AMOUNTS, TONE_ADJUSTMENTS, type RetroAmount, type ToneAdjustment } from './retroControls';
+import { hasHsl, hasSplitTone } from './colorGrade';
 
 export type TextureKey = 'grain' | 'bloom' | RetroAmount;
 /** One wording for each effect, shared by the adjustment tabs and the result summary. */
@@ -9,7 +10,7 @@ export const EFFECT_LABELS: Readonly<Record<'intensity' | TextureKey | ToneAdjus
 };
 const ORDER: readonly TextureKey[] = ['grain', 'bloom', ...RETRO_AMOUNTS];
 
-/** Corrections first, then the textures that actually shaped this photo, strongest first. */
+/** Corrections and colour grading first, then the textures that actually shaped this photo, strongest first. */
 export function textureSummary(settings: CameraSettings, limit = 4): string[] {
   if (settings.filterId === 'original' || settings.intensity <= 0) return [];
   const active = ORDER.filter(key => settings[key] > 0).sort((a, b) => settings[b] - settings[a]);
@@ -18,6 +19,8 @@ export function textureSummary(settings: CameraSettings, limit = 4): string[] {
     return `${EFFECT_LABELS[key]} ${value > 0 ? '+' : ''}${value}`;
   });
   const shown = active.slice(0, limit).map(key => `${EFFECT_LABELS[key]} ${Math.round(settings[key] * 100)}`);
+  if (hasHsl(settings)) tone.push('HSL');
+  if (hasSplitTone(settings)) tone.push('스플릿 톤');
   if (active.length > limit) shown.push(`+${active.length - limit}`);
   if (settings.dateStamp) shown.push('날짜 도장');
   return [...tone, ...shown];

@@ -11,6 +11,7 @@ import { createLutAlphaPlanes } from '../src/rendering/reference/lutPlanes.ts';
 import { spatialGeometry, bloomGeometry } from '../src/rendering/reference/spatialGeometry.ts';
 import { grainStyle } from '../src/domain/filters/grainStyle.ts';
 import { NO_RETRO, NO_TONE, hasSpatialEffects } from '../src/domain/filters/retroControls.ts';
+import { NO_GRADE, colorGradeUniforms, gradeRange } from '../src/domain/filters/colorGrade.ts';
 import { LUT_SKSL } from '../src/rendering/shaders/lut.ts';
 import { BRIGHT_SKSL, BLUR_SKSL, SPATIAL_SKSL, SPATIAL_BACKEND_VERSION } from '../src/rendering/shaders/spatial.ts';
 
@@ -19,7 +20,7 @@ const { values } = parseArgs({ options: {
   fixtures: { type: 'string' }, out: { type: 'string' }, seed: { type: 'string' },
   font: { type: 'string' }, filters: { type: 'string' }, strength: { type: 'string', default: 'default' },
   'max-edge': { type: 'string', default: '600' },
-  // Review-only texture/tone overrides on top of each look's defaults, e.g. --texture instant=1,warmth=-1,dateStamp=1
+  // Review-only texture/tone/grade overrides on top of each look's defaults, e.g. --texture instant=1,warmth=-1,blueLuminance=-0.6,shadowHue=0.5,shadowTint=0.8,dateStamp=1
   texture: { type: 'string' },
   // Square capture: the centred square of the 3:4 crop, as the app's square shots use.
   square: { type: 'boolean', default: false },
@@ -36,6 +37,11 @@ if (strength !== undefined && (!Number.isFinite(strength) || strength < 0 || str
 const textures = Object.fromEntries((values.texture?.split(',') ?? []).map(entry => {
   const [key, raw] = entry.split('='), value = Number(raw);
   const signed = key in NO_TONE;
+  if (key in NO_GRADE) {
+    const [min, max] = gradeRange(key);
+    if (!Number.isFinite(value) || value < min || value > max) throw new Error(`Invalid texture ${entry}`);
+    return [key, value];
+  }
   if (key === 'dateStamp') {
     if (value !== 0 && value !== 1) throw new Error(`Invalid texture ${entry}`);
     return [key, value === 1];
@@ -107,6 +113,7 @@ function bindSpatial(source, looked, settings, geometry, owned) {
     settings.vignette, settings.halation, settings.sharpness, settings.softness, settings.digitalNoise,
     settings.lightLeak, settings.dust, settings.aberration, settings.frame, settings.instant,
     settings.brightness, settings.contrast, settings.saturation, settings.warmth, settings.dateStamp ? 1 : 0, 261030,
+    ...colorGradeUniforms(settings),
   ], [source, looked, blurred]));
 }
 
@@ -153,7 +160,7 @@ try {
               alphaType: CK.AlphaType.Premul, colorSpace: CK.ColorSpace.SRGB,
             }, plane, 210)))));
             const source = own(owned, imageShader(image));
-            const settings = { ...NO_RETRO, ...NO_TONE, ...filter.defaults, ...textures, filterId: id, intensity: strength ?? filter.defaults.intensity };
+            const settings = { ...NO_RETRO, ...NO_TONE, ...NO_GRADE, ...filter.defaults, ...textures, filterId: id, intensity: strength ?? filter.defaults.intensity };
             const spatial = hasSpatialEffects(settings);
             let shader = own(owned, lutEffect.makeShaderWithChildren([spatial ? 1 : settings.intensity], [source, ...children]));
             if (spatial) shader = bindSpatial(source, shader, settings, geometry, owned);

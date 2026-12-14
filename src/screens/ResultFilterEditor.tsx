@@ -34,6 +34,7 @@ export function ResultFilterEditor({ settings, disabled, applying, error, import
       onSelect={id => { if (id !== draft.filterId) setDraft(preset(id)); }}
       onIntensity={intensity => setDraft(current => copyCameraSettings({ ...current, intensity }))}
       onTexture={(control, value) => setDraft(current => copyCameraSettings({ ...current, [control]: value }))}
+      onGrade={patch => setDraft(current => copyCameraSettings({ ...current, ...patch }))}
       onDateStamp={dateStamp => setDraft(current => copyCameraSettings({ ...current, dateStamp }))}
       onReset={() => setDraft(preset(draft.filterId))} />
     {attempted && error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}

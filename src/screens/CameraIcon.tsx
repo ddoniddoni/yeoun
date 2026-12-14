@@ -56,6 +56,8 @@ const GLYPHS = {
   vignette: { boxes: [[3, 3, 18, 18, 5], [8, 8, 8, 8, 4]] },
   focus: { lines: [[3, 9, 3, 3], [3, 3, 9, 3], [15, 3, 21, 3], [21, 3, 21, 9], [21, 15, 21, 21], [21, 21, 15, 21], [9, 21, 3, 21], [3, 21, 3, 15]], boxes: [[9, 9, 6, 6, 3]] },
   calendar: { boxes: [[3, 5, 18, 16, 3]], lines: [[8, 2, 8, 7], [16, 2, 16, 7], [3, 10, 21, 10]], dots: [[8, 15, 1], [12, 15, 1], [16, 15, 1]] },
+  // An instant print: a near-square window above a deep bottom margin.
+  instant: { boxes: [[4, 2, 16, 20, 2], [7, 5, 10, 10, 1]], lines: [[9, 18.5, 15, 18.5]] },
   pin: { lines: [[8, 3, 16, 3], [9, 3, 8, 10], [15, 3, 16, 10], [8, 10, 5, 14], [5, 14, 19, 14], [19, 14, 16, 10], [12, 14, 12, 22]] },
 } satisfies Record<string, Glyph>;
 export type CameraIconName = keyof typeof GLYPHS;

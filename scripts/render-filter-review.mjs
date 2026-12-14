@@ -19,7 +19,7 @@ const { values } = parseArgs({ options: {
   fixtures: { type: 'string' }, out: { type: 'string' }, seed: { type: 'string' },
   font: { type: 'string' }, filters: { type: 'string' }, strength: { type: 'string', default: 'default' },
   'max-edge': { type: 'string', default: '600' },
-  // Review-only texture/tone overrides on top of each look's defaults, e.g. --texture aberration=1,frame=0.5,warmth=-1
+  // Review-only texture/tone overrides on top of each look's defaults, e.g. --texture instant=1,warmth=-1,dateStamp=1
   texture: { type: 'string' },
 }, allowPositionals: false });
 if (!values.fixtures || !values.out || !values.font) {
@@ -34,7 +34,11 @@ if (strength !== undefined && (!Number.isFinite(strength) || strength < 0 || str
 const textures = Object.fromEntries((values.texture?.split(',') ?? []).map(entry => {
   const [key, raw] = entry.split('='), value = Number(raw);
   const signed = key in NO_TONE;
-  if ((!signed && !(key in NO_RETRO)) || key === 'dateStamp' || !Number.isFinite(value) || value < (signed ? -1 : 0) || value > 1) throw new Error(`Invalid texture ${entry}`);
+  if (key === 'dateStamp') {
+    if (value !== 0 && value !== 1) throw new Error(`Invalid texture ${entry}`);
+    return [key, value === 1];
+  }
+  if ((!signed && !(key in NO_RETRO)) || !Number.isFinite(value) || value < (signed ? -1 : 0) || value > 1) throw new Error(`Invalid texture ${entry}`);
   return [key, value];
 }));
 const seedBytes = await readFile(resolve(values.seed ?? resolve(root, 'spec/filters.seed.json')));
@@ -99,7 +103,7 @@ function bindSpatial(source, looked, settings, geometry, owned) {
     ...geometry.forward, geometry.width, geometry.height, small.scaleX, small.scaleY,
     settings.intensity, settings.grain, settings.bloom, 317, grain.resolution, grain.amplitude,
     settings.vignette, settings.halation, settings.sharpness, settings.softness, settings.digitalNoise,
-    settings.lightLeak, settings.dust, settings.aberration, settings.frame,
+    settings.lightLeak, settings.dust, settings.aberration, settings.frame, settings.instant,
     settings.brightness, settings.contrast, settings.saturation, settings.warmth, settings.dateStamp ? 1 : 0, 261030,
   ], [source, looked, blurred]));
 }

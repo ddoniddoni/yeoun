@@ -62,7 +62,7 @@ export function copyCameraSettings(input: CameraSettings): CameraSettings {
   for (const value of [input.grain, input.bloom]) {
     if (!Number.isFinite(value) || value < 0 || value > 1) throw new Error('입자와 빛 번짐은 0~100%여야 해요.');
   }
-  // Settings stored before aberration and frame existed have no such fields; they mean 0.
+  // Settings stored before aberration, frame and instant existed have no such fields; they mean 0.
   const amount = (control: typeof RETRO_AMOUNTS[number]) =>
     (input[control] as number | undefined) === undefined && ADDED_AMOUNTS.includes(control) ? 0 : input[control];
   for (const control of RETRO_AMOUNTS) {
@@ -79,7 +79,7 @@ export function copyCameraSettings(input: CameraSettings): CameraSettings {
   const retro: RetroControls = input.filterId === 'original' ? NO_RETRO : {
     vignette: input.vignette, halation: input.halation, sharpness: input.sharpness, softness: input.softness,
     digitalNoise: input.digitalNoise, lightLeak: input.lightLeak, dust: input.dust,
-    aberration: amount('aberration'), frame: amount('frame'), dateStamp: input.dateStamp,
+    aberration: amount('aberration'), frame: amount('frame'), instant: amount('instant'), dateStamp: input.dateStamp,
   };
   return Object.freeze({ filterId: input.filterId, lookVersion: input.lookVersion,
     engineVersion: input.engineVersion, rendererVersion: input.rendererVersion,

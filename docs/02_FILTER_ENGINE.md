@@ -1,5 +1,15 @@
 # 02. 필터와 렌더링 계약
 
+## 2026-12-15 즉석 사진 액자 (공간 효과에 추가)
+
+`RETRO_AMOUNTS` 끝에 `instant`(0~1, 기본 0)를 추가했다. 합성 셰이더 uniform 순서는 `… aberration, frame, instant, brightness, contrast, saturation, warmth, dateStamp, stampDate`다. 미리보기·저장·검수 스크립트가 같은 SkSL과 같은 순서를 쓰며, `spatialEffects.test.ts`가 선언된 float 슬롯 수와 배열 길이를 비교한다.
+
+1. 여백(oriented crop 픽셀): `s = instant * min(size)`, 좌우 `0.05s`, 위 `0.065s`, 아래 `0.24s`. 3:4 세로 사진에서 강도 100%이면 안쪽 창이 약 0.875:1의 거의 정사각형이 된다. 가로 사진도 짧은 변 기준이라 아래 여백이 가장 두껍다.
+2. `mask = 1 - smoothstep(-aa, aa, 안쪽 창 경계까지의 부호 있는 거리)`, `aa`는 테두리와 같다. 테두리 다음, **master intensity 혼합 뒤**에 `mix(mixed, (0.955, 0.945, 0.915), mask)`로 따뜻한 인화지 색을 칠한다. 테두리와 같은 이유(종이는 색감이 아님)로 같은 예외를 쓴다. 테두리와 함께 켜면 겹치는 곳은 인화지 색이 위에 온다.
+3. 날짜 도장은 `stampMask(p + stampInset())`, `stampInset = (max(테두리, 좌우 여백), max(테두리, 아래 여백))`. 두 값이 0이면 기존 위치와 같다. 도장은 아래 여백이 아니라 사진 창 오른쪽 아래에 찍힌다.
+4. 버전·호환은 색 번짐·테두리 절의 4번과 같다(버전 유지, 필드가 없으면 0, **HUMAN_REVIEW_PENDING**). 기존 레시피·설정 기억·복구 fingerprint는 바뀌지 않는다.
+5. CPU 참조: `instantMargins`, `instantCoverage`, `stampInset`(`src/rendering/reference/retro.ts`). 데스크톱 CanvasKit 검수 렌더(`render-filter-review.mjs --texture instant=1,dateStamp=1`)로 컴파일과 모양을 확인했다. 기기 GPU 결과는 NOT_RUN.
+
 ## 2026-12-15 느와르 0.2 (현재 catalog)
 
 seed hash `daa752291c0162100c6db943a4bc49669ad77c5859bc5827af462ff8315fcc15`. `scene-noir`만 `0.2.0-draft`로 바뀌었다: 톤 곡선 (0.18, 0.13), (0.4, 0.355), 주황 hueLuma +0.18/반폭 40°. 0.1은 catalog `c0c18fe0…`에 보존 등록돼 저장된 설정·레시피·복구가 정확히 그 LUT로 열린다. 아래 절의 나머지 계약은 그대로다.

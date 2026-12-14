@@ -3,6 +3,7 @@ import { cameraSettings } from '../../src/domain/filters/cameraSettings';
 import { bindSpatialSource, createSpatialResources } from '../../src/rendering/adapters/spatialEffects';
 import { releaseNativeResources } from '../../src/rendering/adapters/lutResources';
 import { spatialGeometry } from '../../src/rendering/reference/spatialGeometry';
+import { SPATIAL_SKSL } from '../../src/rendering/shaders/spatial';
 
 // Allocation/ownership assertions only: these doubles cannot compile or validate SkSL.
 jest.mock('@shopify/react-native-skia', () => ({
@@ -86,15 +87,20 @@ test('halation reuses the same three bounded bloom passes even when bloom is off
 test('soft focus and overlay effects allocate no extra surface and forward the captured date as a scalar', () => {
   const r = setup(); const compiled = createSpatialResources(); const drawing: { dispose(): void }[] = [];
   const settings = { ...cameraSettings('retro-digital'), intensity: 0.9, grain: 0, bloom: 0,
-    vignette: 0.04, sharpness: 0, softness: 0.72, digitalNoise: 0, dateStamp: true, lightLeak: 0.4, dust: 0.3 };
+    vignette: 0.04, sharpness: 0, softness: 0.72, digitalNoise: 0, dateStamp: true, lightLeak: 0.4, dust: 0.3, instant: 0.6 };
   expect(() => bindSpatialSource(compiled, r.source, r.looked, settings, geometry, 7, drawing, 0)).toThrow('date');
   expect(drawing).toHaveLength(0);
   bindSpatialSource(compiled, r.source, r.looked, settings, geometry, 7, drawing, 261029);
   expect(skia.Surface.MakeOffscreen).not.toHaveBeenCalled();
   expect(compiled.composite.makeShaderWithChildren).toHaveBeenCalledWith([
     ...geometry.forward, 3024, 4032, 384 / 3024, 512 / 4032, 0.9, 0, 0, 7, 1600, 0.04,
-    0.04, 0, 0, 0.72, 0, 0.4, 0.3, 0, 0, 0, 0, 0, 0, 1, 261029,
+    0.04, 0, 0, 0.72, 0, 0.4, 0.3, 0, 0, 0.6, 0, 0, 0, 0, 1, 261029,
   ], [r.source, r.looked, r.looked]);
+  // Uniforms are positional: one value per declared float slot, in declaration order.
+  const slots = [...SPATIAL_SKSL.matchAll(/uniform (float2|float) \w+/g)].reduce((sum, [, type]) => sum + (type === 'float2' ? 2 : 1), 0);
+  expect(jest.mocked(compiled.composite.makeShaderWithChildren).mock.calls[0]![0]).toHaveLength(slots);
+  expect(SPATIAL_SKSL.indexOf('uniform float instant;')).toBeGreaterThan(SPATIAL_SKSL.indexOf('uniform float frame;'));
+  expect(SPATIAL_SKSL.indexOf('uniform float instant;')).toBeLessThan(SPATIAL_SKSL.indexOf('uniform float brightness;'));
   releaseNativeResources([...compiled.owned, ...drawing]);
 });
 

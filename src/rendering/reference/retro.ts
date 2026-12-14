@@ -79,6 +79,31 @@ export function frameCoverage(x: number, y: number, width: number, height: numbe
   return 1 - smoothstep(border - aa, border + aa, Math.min(x, width - x, y, height - y));
 }
 
+/** Instant-print paper margins [side, top, bottom] in oriented crop pixels. Mirrors instantMargins. */
+export function instantMargins(width: number, height: number, amount: number): [number, number, number] {
+  if (![width, height].every(Number.isFinite) || width <= 0 || height <= 0) throw new Error('Invalid retro geometry');
+  assertRange(amount, 0, 1, 'Instant');
+  const short = amount * Math.min(width, height);
+  return [short * 0.05, short * 0.065, short * 0.24];
+}
+
+/** Instant-print paper coverage 0..1 at an oriented crop pixel. Mirrors instantMask. */
+export function instantCoverage(x: number, y: number, width: number, height: number, amount: number): number {
+  if (![x, y].every(Number.isFinite)) throw new Error('Invalid retro geometry');
+  const [side, top, bottom] = instantMargins(width, height, amount);
+  if (amount <= 0) return 0;
+  const aa = Math.max(1, Math.max(width, height) / 1600);
+  return 1 - smoothstep(-aa, aa, Math.min(x - side, width - x - side, y - top, height - y - bottom));
+}
+
+/** How far the date stamp moves in from the bottom-right corner. Mirrors stampInset. */
+export function stampInset(width: number, height: number, frame: number, instant: number): [number, number] {
+  assertRange(frame, 0, 1, 'Frame');
+  const border = frame * 0.06 * Math.min(width, height);
+  const [side, , bottom] = instantMargins(width, height, instant);
+  return [Math.max(border, side), Math.max(border, bottom)];
+}
+
 /** Encoded RGB after grain, before date stamp and the single master mix. */
 export function applyRetroSample(input: Rgb, settings: RetroControls,
   x: number, y: number, width: number, height: number, seed: number): Rgb {

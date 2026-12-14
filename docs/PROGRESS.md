@@ -1,6 +1,17 @@
 # 개발 진행 기록
 
-## 현재 상태 — 2026-12-15 느와르 그림자 열기 (0.2)
+## 현재 상태 — 2026-12-15 경쟁 앱 비교와 즉석 사진 액자
+
+- 요청: 사용자가 "테스트 말고 다른 어플도 비교하면서" 고도화하라고 했다. develop `e41b15f`에서 `feature/instant-film-frame`으로 진행했다. 새 패키지·권한·네이티브 설정·DB 스키마 변경은 없다.
+- 비교: Dazz, Huji, NOMO, 구닥, VSCO, Foodie, B612, 1998 Cam, iPhone 사진 스타일의 공개 소개(앱스토어·기사)를 검색해 비교표와 후보를 `docs/01_PRODUCT_DESIGN.md`에 남겼다. 직접 설치·사용 비교는 하지 않았다. Huji식 컷마다 바뀌는 빛샘·먼지는 이미 grain seed로 동작하고 있었다.
+- 구현: 질감 '즉석 사진'(`instant`, 0~1, 기본 0). 좌우 5%·위 6.5%·아래 24%(짧은 변 기준 × 강도)의 따뜻한 인화지 액자를 master 혼합 뒤 불투명하게 칠한다. 3:4 세로 사진에서는 거의 정사각형 창이 된다. 날짜 도장은 아래 여백이 아니라 사진 창 오른쪽 아래로 옮긴다. 미리보기·저장·결과 재편집이 같은 SkSL을 쓴다. 조절 탭에 아이콘(아래가 두꺼운 인화지)과 함께 추가했고, 결과 화면 칩·내 색감·설정 기억에 자동으로 들어간다.
+- 호환: renderer/spatial 버전 유지(색 번짐·테두리와 같은 결정, HUMAN_REVIEW_PENDING). 필드가 없는 기존 설정은 0으로 읽고, 값이 있으면 0~1을 검증한다.
+- 변경 파일: src/rendering/shaders/retro.ts, spatial.ts, src/rendering/adapters/spatialEffects.ts, src/rendering/reference/retro.ts, src/domain/filters/retroControls.ts, cameraSettings.ts, effectSummary.ts, src/screens/FilterControls.tsx, CameraIcon.tsx, scripts/render-filter-review.mjs(instant uniform, 검수용 `dateStamp=1`), 테스트 4개(retroControls, cameraSettings, cameraMemory, spatialEffects — uniform 슬롯 수 검사 추가), 문서 5개.
+- 실제 명령과 결과: `render-filter-review.mjs --texture instant=1,dateStamp=1`로 인물 2·풍경·음식·야간 렌더 후 세로 인물과 가로 풍경을 직접 확인(세로는 즉석 사진처럼 아래가 두껍고, 날짜는 사진 창 안). `npm run typecheck` 오류 12개(기존과 동일). 관련 33 suites 416 tests 통과. `npm test -- --runInBand` 571개 중 36개 실패, 실패 목록이 직전 실행과 완전히 같다. lint·빌드·기기 실행은 NOT_RUN.
+- 미확인: 기기 GPU에서 SkSL 컴파일과 미리보기 프레임률, 가로·전면 촬영의 여백 방향, 가로 사진에서 아래 여백 24%의 어울림.
+- 다음 후보(자동 시작 안 함): 정사각·즉석 촬영 비율, 이중 노출, 필름 롤·현상 연출, HSL·스플릿 톤, 2축 톤 패드, 여러 장 일괄 적용.
+
+## 이전 기록 — 2026-12-15 느와르 그림자 열기 (0.2)
 
 - 요청: 사용자가 느와르에서 어두운 피부의 그림자를 조금 열어 달라고 했다. develop `2d7417f`에서 `fix/noir-open-shadows`로 진행했다.
 - 조정: 저중간 톤 곡선 (0.18→0.10, 0.4→0.33)을 (0.18→0.13, 0.4→0.355)으로 열고, 주황 계열 밝기를 +0.12/폭 35°에서 +0.18/폭 40°로 올렸다. 검정 0, 흰색 1, 파랑 -0.4, 초록 -0.1은 그대로.

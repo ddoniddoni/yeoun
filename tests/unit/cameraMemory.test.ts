@@ -11,7 +11,7 @@ test('missing memory enables defaults; disabling removes the stored camera snaps
 });
 test('memory round trips all controls and grid while excluding photos, dates and hardware', () => {
   const settings = { ...cameraSettings('retro-film'), intensity: 0.4, grain: 0.2, bloom: 0.7,
-    vignette: 0.1, halation: 0.2, sharpness: 0.3, softness: 0.4, digitalNoise: 0.5, lightLeak: 0.6, dust: 0.7, aberration: 0.8, frame: 0.9,
+    vignette: 0.1, halation: 0.2, sharpness: 0.3, softness: 0.4, digitalNoise: 0.5, lightLeak: 0.6, dust: 0.7, aberration: 0.8, frame: 0.9, instant: 0.35,
     brightness: -0.2, contrast: 0.3, saturation: -1, warmth: 1,
     photoUri: 'file:///photo.jpg', stampDate: 261109, grainSeed: 11, flash: 'on', exposure: 2, position: 'front' };
   const raw = serializeCameraMemory({ remember: true, camera: { settings, grid: true } }, recipeFingerprint);
